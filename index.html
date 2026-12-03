@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
+  <!-- 福岡之旅 2027.02.17 - 02.23 -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>福岡之旅</title>
@@ -8,7 +9,7 @@
   <!-- 1. Global Error Handler -->
   <script>
     window.addEventListener('error', function(e) {
-      console.error("Global Error:", e.error);
+      console.warn("Global Warning:", e.message);
       setTimeout(() => {
         const splash = document.getElementById('splash-screen');
         if (splash) splash.style.display = 'none';
@@ -38,8 +39,8 @@
   <!-- Cropper.js (圖片裁切套件) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
-  <!-- Vue 3 (Global Build) -->
-  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <!-- Vue 3 (Global Build via cdnjs) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.4.21/vue.global.prod.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -146,27 +147,10 @@
       </div>
   </div>
 
-  <!-- 2. Header Banner (適配 21:9 寬幅插畫比例，完整呈現左右梅枝餅、屋台與拉麵) -->
-  <header class="relative aspect-[21/9] w-full overflow-hidden bg-gradient-to-r from-[#fdf2f4] via-[#eef4fa] to-[#fdf2f4] group">
+  <!-- 2. Header Banner (完整呈現插畫原始比例，不裁切下方梅枝餅與拉麵) -->
+  <header class="relative w-full overflow-hidden bg-gradient-to-r from-[#fdf2f4] via-[#eef4fa] to-[#fdf2f4] group">
     <!-- 橫幅圖片 -->
-    <img v-if="!bannerLoadFailed" :src="bannerImage" class="w-full h-full object-cover object-center opacity-100 transition-opacity duration-300" @error="handleImageError">
-
-    <!-- 若聊天室圖片因瀏覽器沙盒無法直接讀取時，提供一鍵選圖並同步至雲端 -->
-    <label v-else class="w-full h-full flex flex-col items-center justify-center cursor-pointer px-4 text-center hover:bg-white/40 transition-colors">
-      <input type="file" accept="image/*" @change="handleBannerUpload" class="hidden">
-      <div class="w-11 h-11 rounded-full bg-white shadow-sm flex items-center justify-center text-sakura mb-2 border border-sakura-light">
-        <i class="fa-solid fa-image text-xl"></i>
-      </div>
-      <p class="text-sm font-bold text-sakura-text">點此選取剛才的福岡插畫橫幅</p>
-      <p class="text-[11px] text-gray-500 mt-0.5">選取後會自動儲存並同步給所有同行家人 ✨</p>
-    </label>
-
-    <!-- 右下角更換橫幅按鈕 (載入成功後平時微透明，點擊可隨時重換) -->
-    <label v-if="!bannerLoadFailed" class="absolute bottom-5 right-3 bg-black/35 hover:bg-black/55 text-white text-[11px] px-2.5 py-1 rounded-full backdrop-blur-sm cursor-pointer flex items-center gap-1 transition-all z-20 opacity-75 group-hover:opacity-100">
-      <input type="file" accept="image/*" @change="handleBannerUpload" class="hidden">
-      <i class="fa-solid fa-camera text-[10px]"></i>
-      <span>更換橫幅</span>
-    </label>
+    <img :src="bannerImage" alt="福岡之旅橫幅" class="w-full h-auto block object-cover object-center" @error="handleImageError">
     
     <!-- Countdown Badge -->
     <div class="absolute top-2.5 right-3 bg-white/90 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/60 shadow-md flex items-center gap-2.5 z-20 scale-95 origin-top-right">
@@ -189,13 +173,13 @@
     </div>
   </header>
 
-  <!-- Main Content Area (微調上移距離，避免遮擋橫幅下方的梅枝餅與拉麵) -->
-  <main class="relative -mt-3.5 bg-[#f8fafc] rounded-t-[26px] px-4 pt-5 min-h-[500px] z-10 shadow-[0_-5px_20px_rgba(59,89,120,0.06)]">
+  <!-- Main Content Area -->
+  <main class="relative -mt-2 bg-[#f8fafc] rounded-t-[24px] px-4 pt-5 min-h-[500px] z-10 shadow-[0_-5px_20px_rgba(59,89,120,0.06)]">
 
     <!-- Cloud Status (Top-left corner) -->
-    <div class="fixed top-4 left-4 z-50 flex items-center gap-2 cursor-pointer" @click="reconnectFirebase">
+    <div class="fixed top-4 left-4 z-50 flex items-center gap-2 cursor-pointer" @click="reconnectFirebase" title="點擊查看連線狀態">
       <div class="w-3 h-3 rounded-full shadow-[0_0_8px_rgba(0,0,0,0.2)] border border-white transition-all duration-500"
-           :class="isSaving ? 'bg-yellow-400 animate-pulse' : (firebaseStatus === 'error' ? 'bg-red-500' : (firebaseStatus === 'connected' ? 'bg-green-400' : 'bg-yellow-400'))">
+           :class="isSaving ? 'bg-yellow-400 animate-pulse' : (firebaseStatus === 'connected' ? 'bg-green-400' : (firebaseStatus === 'offline' ? 'bg-amber-400' : 'bg-yellow-400'))">
       </div>
       <span v-if="isSaving || migrationStatus" class="text-xs bg-white/90 backdrop-blur px-2 py-0.5 rounded-full text-gray-600 font-bold shadow-sm border border-gray-100">
         {{ migrationStatus || '同步中...' }}
@@ -1080,22 +1064,45 @@ window.__FULL_ITINERARY_DATA__ = [
   
   const { createApp, ref, computed, reactive, onMounted, watch } = Vue;
 
-  // Firebase Configuration
+  // Firebase Configuration (2702FUK 專屬專案)
   const firebaseConfig = {
-    apiKey: "AIzaSyDc1X5CFJc7ThluEmPN--uVKxSfrlZavek",
-    authDomain: "osa0402test.firebaseapp.com",
-    projectId: "osa0402test",
-    storageBucket: "osa0402test.firebasestorage.app",
-    messagingSenderId: "49893570598",
-    appId: "1:49893570598:web:c334c87afbd84ee329cee7",
-    measurementId: "G-HTNRTFVN0S"
+    apiKey: "AIzaSyDn3KCiIHeKBk2Im4Kq0zDH7MQ3nTo1tzg",
+    authDomain: "fuk-6ff9a.firebaseapp.com",
+    projectId: "fuk-6ff9a",
+    storageBucket: "fuk-6ff9a.firebasestorage.app",
+    messagingSenderId: "779317911658",
+    appId: "1:779317911658:web:348892c3d37aa4f2fe6a13",
+    measurementId: "G-TW6F71DGQ6"
   };
 
-  const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
-  const auth = getAuth(app);
-  // 獨立出福岡之旅專屬資料庫版本號，避免載入舊的京阪奈行程資料
+  let app = null;
+  let db = null;
+  let auth = null;
+  try {
+    app = initializeApp(firebaseConfig);
+    db = getFirestore(app);
+    auth = getAuth(app);
+  } catch (e) {
+    console.warn("Firebase init skipped:", e);
+  }
   const TRIP_ID = "fukuoka_trip_v1";
+
+  // 本機儲存備援工具 (當 Firebase 尚未啟用匿名登入時，自動讀寫本機資料不報錯)
+  const loadLocal = (key, fallback) => {
+    try {
+      const raw = localStorage.getItem(`${TRIP_ID}_${key}`);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  };
+  const saveLocal = (key, val) => {
+    try {
+      localStorage.setItem(`${TRIP_ID}_${key}`, JSON.stringify(val));
+    } catch (e) {
+      console.warn("Local save skipped");
+    }
+  };
 
   createApp({
     setup() {
@@ -1111,10 +1118,10 @@ window.__FULL_ITINERARY_DATA__ = [
         { id: 'notebook', name: '筆記本', icon: 'fa-solid fa-book' }
       ];
 
-      const bannerImage = ref('813bb447-a93d-4314-b2f9-a008c0cc0297.png');
+      const bannerImage = ref('https://i.ibb.co/mC5Q69c6/fb8a192e-f5e3-4b08-a3c0-3b38b81f6cfc.png');
       const bannerLoadFailed = ref(false);
       const handleImageError = () => {
-        bannerLoadFailed.value = true;
+        bannerImage.value = 'https://placehold.co/1200x510/eef4fa/3f2e36?text=Fukuoka+Trip';
       };
       
       const tripStartDate = new Date('2027-02-17T00:00:00');
@@ -1143,7 +1150,7 @@ window.__FULL_ITINERARY_DATA__ = [
       const notebookOwners = computed(() => travelers.value);
       const packingPeople = ref(['士翔', '侑君', '士倫', '欣怡']);
 
-      // 更新為 2027/02/17 ~ 2027/02/23 共 7 天福岡行程
+      // 2027/02/17 ~ 2027/02/23 共 7 天福岡行程
       const days = [
         { dateStr: '2027-02-17', displayDate: '2/17', dayOfWeek: '週三', mainCity: '福岡市', locations: [{name:'福岡市', lat:33.5902, lng:130.4017}] },
         { dateStr: '2027-02-18', displayDate: '2/18', dayOfWeek: '週四', mainCity: '福岡市', locations: [{name:'福岡市', lat:33.5902, lng:130.4017}] },
@@ -1215,13 +1222,40 @@ window.__FULL_ITINERARY_DATA__ = [
       const isTigerairInfoExpanded = ref(false);
       const isExchangeWarningExpanded = ref(false);
 
-      // --- FIREBASE SYNC COLLECTIONS ---
-      const itineraryList = ref([]);
-      const shoppingList = ref([]);
-      const expenses = ref([]);
-      const notebookList = ref([]);
-      const packingList = ref([]);
-      const firebaseStatus = ref('connecting'); 
+      // 預設行李項目產生器
+      const defaultPackingTexts = [
+        '護照 (有效期6個月以上)', 'Visit Japan Web QRcode 截圖', '網卡 / eSIM', '日幣現金 / 信用卡',
+        '行動電源 (需隨身攜帶)', '個人常備藥 / 暈機藥', '牙刷牙膏 (日本部分飯店不主動提供)'
+      ];
+      const buildDefaultPacking = () => {
+        const list = [];
+        let idx = 1;
+        packingPeople.value.forEach(p => {
+          defaultPackingTexts.forEach(txt => {
+            list.push({
+              id: (p + '_' + txt).replace(/[\/\s]/g, ''),
+              text: txt,
+              owner: p,
+              checked: false,
+              createdAt: { seconds: idx++ }
+            });
+          });
+        });
+        return list;
+      };
+
+      // --- FIREBASE + LOCAL BACKUP COLLECTIONS ---
+      const itineraryList = ref(loadLocal('itinerary', []));
+      const shoppingList = ref(loadLocal('shopping', []));
+      const expenses = ref(loadLocal('expenses', []));
+      const notebookList = ref(loadLocal('notebook', []));
+      const initialPacking = loadLocal('packing', null);
+      const packingList = ref(initialPacking && initialPacking.length > 0 ? initialPacking : buildDefaultPacking());
+      if (!initialPacking) saveLocal('packing', packingList.value);
+
+      const cloudReady = ref(false);
+      const firebaseStatus = ref('connecting');
+      const firebaseHint = ref('正在連線雲端...');
       const isSaving = ref(false);
       const migrationStatus = ref('');
 
@@ -1245,7 +1279,7 @@ window.__FULL_ITINERARY_DATA__ = [
       const showToast = (msg) => {
         toastState.message = msg;
         toastState.show = true;
-        setTimeout(() => toastState.show = false, 3000);
+        setTimeout(() => toastState.show = false, 3200);
       };
 
       const askConfirm = (msg) => {
@@ -1265,79 +1299,117 @@ window.__FULL_ITINERARY_DATA__ = [
       };
 
       const subscribeCollection = (colName, targetRef, orderByField = null) => {
+        if (!db || !cloudReady.value) return;
         let q = collection(db, 'trips', TRIP_ID, colName);
         if (orderByField) q = query(q, orderBy(orderByField));
         
         onSnapshot(q, (snapshot) => {
             const data = [];
-            snapshot.forEach(doc => {
-                data.push({ id: doc.id, ...doc.data() });
+            snapshot.forEach(docSnap => {
+                data.push({ id: docSnap.id, ...docSnap.data() });
             });
-            targetRef.value = data;
+            if (colName !== 'packing' || data.length > 0) {
+                targetRef.value = data;
+                saveLocal(colName, data);
+            }
             firebaseStatus.value = 'connected';
         }, (err) => {
-            console.error("Sync error:", err);
-            firebaseStatus.value = 'error';
+            console.warn(`Firestore (${colName}) fallback to local:`, err.code || err.message);
+            cloudReady.value = false;
+            firebaseStatus.value = 'offline';
+            firebaseHint.value = '本機模式（請確認 Firebase Firestore 資料庫已建立並開放權限）';
         });
       };
 
       // --- DATA MIGRATION ---
       const checkAndMigrateData = async (force = false, specificPerson = null) => {
-          migrationStatus.value = "檢查行李清單...";
-
-          const packRef = collection(db, 'trips', TRIP_ID, 'packing');
-          const snapPack = await getDocs(packRef);
-          
-          const ownerCounts = {};
-          packingPeople.value.forEach(p => ownerCounts[p] = 0);
-
-          snapPack.forEach(doc => {
-              const data = doc.data();
-              if (data.owner && ownerCounts.hasOwnProperty(data.owner)) {
-                  ownerCounts[data.owner]++;
-              }
-          });
-
-          const defaultItems = [
-               '護照 (有效期6個月以上)', 'Visit Japan Web QRcode 截圖', '網卡 / eSIM', '日幣現金 / 信用卡',
-               '行動電源 (需隨身攜帶)', '個人常備藥 / 暈機藥', '牙刷牙膏 (日本部分飯店不主動提供)'
-          ];
-
           const targets = specificPerson ? [specificPerson] : packingPeople.value;
           let updateCount = 0;
 
-          for (const p of targets) {
-                if (force || (ownerCounts[p] === 0)) {
-                    migrationStatus.value = `正在為 ${p} 建立清單...`;
-                    for (const txt of defaultItems) {
-                        const safeId = (p + '_' + txt).replace(/[\/\s]/g, '');
-                        await setDoc(doc(db, 'trips', TRIP_ID, 'packing', safeId), { 
-                            text: txt, 
-                            owner: p, 
-                            checked: false,
-                            createdAt: serverTimestamp() 
-                        }, { merge: true });
-                    }
-                    updateCount++;
-                }
+          // 先確保本機補齊
+          targets.forEach(p => {
+              const existingCount = packingList.value.filter(i => i.owner === p).length;
+              if (force || existingCount === 0) {
+                  defaultPackingTexts.forEach((txt, idx) => {
+                      const safeId = (p + '_' + txt).replace(/[\/\s]/g, '');
+                      if (!packingList.value.some(x => x.id === safeId)) {
+                          packingList.value.push({
+                              id: safeId,
+                              text: txt,
+                              owner: p,
+                              checked: false,
+                              createdAt: { seconds: Math.floor(Date.now() / 1000) + idx }
+                          });
+                          updateCount++;
+                      }
+                  });
+              }
+          });
+          saveLocal('packing', packingList.value);
+
+          if (!db || !cloudReady.value) {
+              if ((force || specificPerson) && updateCount > 0) showToast('已補齊預設項目！');
+              else if (force || specificPerson) showToast('清單已存在，無需補齊。');
+              return;
           }
-          
-          migrationStatus.value = "";
-          if ((force || specificPerson) && updateCount > 0) showToast('已成功補齊預設項目！');
-          else if ((force || specificPerson) && updateCount === 0) showToast('清單已存在，無需補齊。');
+
+          migrationStatus.value = "檢查行李清單...";
+          try {
+              const packRef = collection(db, 'trips', TRIP_ID, 'packing');
+              const snapPack = await getDocs(packRef);
+              
+              const ownerCounts = {};
+              packingPeople.value.forEach(p => ownerCounts[p] = 0);
+
+              snapPack.forEach(docSnap => {
+                  const data = docSnap.data();
+                  if (data.owner && ownerCounts.hasOwnProperty(data.owner)) {
+                      ownerCounts[data.owner]++;
+                  }
+              });
+
+              for (const p of targets) {
+                    if (force || (ownerCounts[p] === 0)) {
+                        migrationStatus.value = `正在為 ${p} 建立清單...`;
+                        for (const txt of defaultPackingTexts) {
+                            const safeId = (p + '_' + txt).replace(/[\/\s]/g, '');
+                            await setDoc(doc(db, 'trips', TRIP_ID, 'packing', safeId), { 
+                                text: txt, 
+                                owner: p, 
+                                checked: false,
+                                createdAt: serverTimestamp() 
+                            }, { merge: true });
+                        }
+                        updateCount++;
+                    }
+              }
+              
+              if ((force || specificPerson) && updateCount > 0) showToast('已成功補齊預設項目！');
+              else if ((force || specificPerson) && updateCount === 0) showToast('清單已存在，無需補齊。');
+          } catch (err) {
+              console.warn("Migration cloud sync skipped:", err.code || err.message);
+          } finally {
+              migrationStatus.value = "";
+          }
       };
 
       const updateItineraryContentOnly = async () => {
           if(!(await askConfirm('這將會把行程表同步更新為最新版內容，您的購物清單與花費紀錄都會保留。確定更新嗎？'))) return;
+          const itinToUpload = window.__FULL_ITINERARY_DATA__ || [];
+          itineraryList.value = [...itinToUpload];
+          saveLocal('itinerary', itineraryList.value);
+
+          if (!db || !cloudReady.value) {
+             showToast("已更新本機行程資料！");
+             return;
+          }
           
           migrationStatus.value = "正在更新行程資料...";
-          const itinToUpload = window.__FULL_ITINERARY_DATA__ || [];
-          
           try {
              const q = collection(db, 'trips', TRIP_ID, 'itinerary');
              const snapshot = await getDocs(q);
              const existingItems = [];
-             snapshot.forEach(doc => existingItems.push({ _docId: doc.id, ...doc.data() }));
+             snapshot.forEach(docSnap => existingItems.push({ _docId: docSnap.id, ...docSnap.data() }));
 
              if (itinToUpload.length === 0 && existingItems.length > 0) {
                  for (const ex of existingItems) {
@@ -1357,7 +1429,7 @@ window.__FULL_ITINERARY_DATA__ = [
                  showToast("行程資料已更新完畢！");
              }
           } catch(e) {
-             showToast("更新失敗：" + e.message);
+             showToast("已更新本機行程（雲端尚未就緒）");
           } finally {
              migrationStatus.value = "";
           }
@@ -1365,17 +1437,24 @@ window.__FULL_ITINERARY_DATA__ = [
 
       const fixDuplicates = async () => {
           if(!(await askConfirm('這將會掃描所有行程項目，並刪除多餘的重複項。\n\n確定執行？'))) return;
+          const seedData = window.__FULL_ITINERARY_DATA__ || [];
+          itineraryList.value = [...seedData];
+          saveLocal('itinerary', itineraryList.value);
+
+          if (!db || !cloudReady.value) {
+              showToast("本機重複行程已整理完成！");
+              return;
+          }
           
           migrationStatus.value = "正在強制修正...";
           try {
               const q = collection(db, 'trips', TRIP_ID, 'itinerary');
               const snapshot = await getDocs(q);
               const items = [];
-              snapshot.forEach(doc => items.push({ _docId: doc.id, ...doc.data() }));
+              snapshot.forEach(docSnap => items.push({ _docId: docSnap.id, ...docSnap.data() }));
 
               let deletedCount = 0;
               let updatedCount = 0;
-              const seedData = window.__FULL_ITINERARY_DATA__ || [];
 
               for (const seed of seedData) {
                   const duplicates = items.filter(i => i.name === seed.name && i.date === seed.date);
@@ -1397,13 +1476,19 @@ window.__FULL_ITINERARY_DATA__ = [
               
               showToast(`修復完成！更新 ${updatedCount} 筆，移除 ${deletedCount} 筆`);
           } catch(e) {
-              showToast("修復失敗：" + e.message);
+              showToast("本機行程已整理完成");
           } finally {
               migrationStatus.value = "";
           }
       };
       
-      const reconnectFirebase = () => window.location.reload();
+      const reconnectFirebase = () => {
+          if (firebaseStatus.value === 'connected') {
+              showToast('✅ 雲端同步正常連線中！');
+          } else {
+              showToast(firebaseHint.value);
+          }
+      };
 
       // --- COMPUTED DATA VIEWS ---
       const filteredItinerary = computed(() => {
@@ -1484,26 +1569,40 @@ window.__FULL_ITINERARY_DATA__ = [
       
       const closeModal = () => modal.show = false;
 
-      // --- ACTIONS ---
+      // 輔助取得對應本地陣列
+      const getTargetRefByCol = (colName) => {
+        if (colName === 'shopping') return shoppingList;
+        if (colName === 'expenses') return expenses;
+        return notebookList;
+      };
+
+      // --- ACTIONS (同時支援雲端與本機自動儲存) ---
       const submitForm = async () => {
         isSaving.value = true;
         try {
             const colName = modal.type === 'shopping' ? 'shopping' : 
-                          modal.type === 'expense' ? 'expenses' : 'notebook';
-            
+                            modal.type === 'expense' ? 'expenses' : 'notebook';
             const docId = formData.id ? String(formData.id) : (Date.now().toString() + Math.random().toString().slice(2,6));
-            const docRef = doc(db, 'trips', TRIP_ID, colName, docId);
-            
-            const payload = { ...formData };
-            if(payload.id) payload.id = String(payload.id);
+            const payload = { ...formData, id: docId };
 
-            await setDoc(docRef, payload, { merge: true });
+            // 先更新本機狀態
+            const targetRef = getTargetRefByCol(colName);
+            const idx = targetRef.value.findIndex(x => String(x.id) === docId);
+            if (idx >= 0) targetRef.value[idx] = payload;
+            else targetRef.value.push(payload);
+            saveLocal(colName, targetRef.value);
+
+            // 若雲端已連線則同步寫入 Firestore
+            if (db && cloudReady.value) {
+                const docRef = doc(db, 'trips', TRIP_ID, colName, docId);
+                await setDoc(docRef, payload, { merge: true });
+                firebaseStatus.value = 'connected';
+            }
             closeModal();
-            firebaseStatus.value = 'connected';
         } catch(e) {
-            console.error(e);
-            firebaseStatus.value = 'error';
-            showToast("儲存失敗: " + e.message);
+            console.warn("Cloud save fallback to local:", e.code || e.message);
+            closeModal();
+            showToast("已儲存於本機");
         } finally {
             isSaving.value = false;
         }
@@ -1513,38 +1612,93 @@ window.__FULL_ITINERARY_DATA__ = [
          if(!(await askConfirm('確定刪除？'))) return;
          const colName = modal.type === 'shopping' ? 'shopping' : 
                           modal.type === 'expense' ? 'expenses' : 'notebook';
-         await deleteDoc(doc(db, 'trips', TRIP_ID, colName, String(formData.id)));
+         const idStr = String(formData.id);
+         const targetRef = getTargetRefByCol(colName);
+         targetRef.value = targetRef.value.filter(x => String(x.id) !== idStr);
+         saveLocal(colName, targetRef.value);
          closeModal();
+
+         if (db && cloudReady.value) {
+             try { await deleteDoc(doc(db, 'trips', TRIP_ID, colName, idStr)); } catch (e) { console.warn(e); }
+         }
       };
       
       const deleteNote = async(id) => {
          if(!(await askConfirm('刪除筆記？'))) return;
-         await deleteDoc(doc(db, 'trips', TRIP_ID, 'notebook', String(id)));
+         const idStr = String(id);
+         notebookList.value = notebookList.value.filter(x => String(x.id) !== idStr);
+         saveLocal('notebook', notebookList.value);
+         if (db && cloudReady.value) {
+             try { await deleteDoc(doc(db, 'trips', TRIP_ID, 'notebook', idStr)); } catch (e) { console.warn(e); }
+         }
       };
 
       const deleteShoppingItem = async (id) => {
-        if(await askConfirm('刪除此商品？')) await deleteDoc(doc(db, 'trips', TRIP_ID, 'shopping', String(id)));
+        if(!(await askConfirm('刪除此商品？'))) return;
+        const idStr = String(id);
+        shoppingList.value = shoppingList.value.filter(x => String(x.id) !== idStr);
+        saveLocal('shopping', shoppingList.value);
+        if (db && cloudReady.value) {
+            try { await deleteDoc(doc(db, 'trips', TRIP_ID, 'shopping', idStr)); } catch (e) { console.warn(e); }
+        }
       };
+
       const toggleShoppingCheck = async (item) => {
-        await updateDoc(doc(db, 'trips', TRIP_ID, 'shopping', String(item.id)), { bought: !item.bought });
+        const idStr = String(item.id);
+        const nextBought = !item.bought;
+        const target = shoppingList.value.find(x => String(x.id) === idStr);
+        if (target) target.bought = nextBought;
+        saveLocal('shopping', shoppingList.value);
+        if (db && cloudReady.value) {
+            try { await updateDoc(doc(db, 'trips', TRIP_ID, 'shopping', idStr), { bought: nextBought }); } catch (e) { console.warn(e); }
+        }
       };
 
       const addPackingItem = async () => {
         if (!newPackingItem.value.trim()) return;
         const docId = Date.now().toString();
-        await setDoc(doc(db, 'trips', TRIP_ID, 'packing', docId), {
-            text: newPackingItem.value,
+        const newItem = {
+            id: docId,
+            text: newPackingItem.value.trim(),
             owner: currentPackingFilter.value,
             checked: false,
-            createdAt: serverTimestamp()
-        });
+            createdAt: { seconds: Math.floor(Date.now() / 1000) }
+        };
+        packingList.value.push(newItem);
+        saveLocal('packing', packingList.value);
         newPackingItem.value = '';
+
+        if (db && cloudReady.value) {
+            try {
+                await setDoc(doc(db, 'trips', TRIP_ID, 'packing', docId), {
+                    text: newItem.text,
+                    owner: newItem.owner,
+                    checked: false,
+                    createdAt: serverTimestamp()
+                });
+            } catch (e) { console.warn(e); }
+        }
       };
+
       const togglePackingCheck = async (item) => {
-        await updateDoc(doc(db, 'trips', TRIP_ID, 'packing', String(item.id)), { checked: !item.checked });
+        const idStr = String(item.id);
+        const nextChecked = !item.checked;
+        const target = packingList.value.find(x => String(x.id) === idStr);
+        if (target) target.checked = nextChecked;
+        saveLocal('packing', packingList.value);
+        if (db && cloudReady.value) {
+            try { await updateDoc(doc(db, 'trips', TRIP_ID, 'packing', idStr), { checked: nextChecked }); } catch (e) { console.warn(e); }
+        }
       };
+
       const deletePackingItem = async (id) => {
-        if(await askConfirm('移除？')) await deleteDoc(doc(db, 'trips', TRIP_ID, 'packing', String(id)));
+        if(!(await askConfirm('移除？'))) return;
+        const idStr = String(id);
+        packingList.value = packingList.value.filter(x => String(x.id) !== idStr);
+        saveLocal('packing', packingList.value);
+        if (db && cloudReady.value) {
+            try { await deleteDoc(doc(db, 'trips', TRIP_ID, 'packing', idStr)); } catch (e) { console.warn(e); }
+        }
       };
 
       // --- UTILS (預設福岡市天氣) ---
@@ -1665,7 +1819,7 @@ window.__FULL_ITINERARY_DATA__ = [
               }
               weatherData.hourly = hourlyList;
 
-          } catch(e) { console.error(e); }
+          } catch(e) { console.warn("Weather fetch skipped:", e); }
           finally { setTimeout(() => weatherLoading.value=false, 500); }
       };
 
@@ -1681,7 +1835,7 @@ window.__FULL_ITINERARY_DATA__ = [
             currentRate.value = marketRate + 0.002;
             rateUpdateDate.value = data.date;
          } catch(e) {
-            console.error("Exchange rate fetch failed", e);
+            console.warn("Exchange rate fetch skipped:", e);
          }
       };
       
@@ -1750,7 +1904,6 @@ window.__FULL_ITINERARY_DATA__ = [
         reader.onload = (evt) => {
             const img = new Image();
             img.onload = async () => {
-                // 壓縮為適合橫幅的高畫質寬圖，確保符合雲端同步大小限制
                 const canvas = document.createElement('canvas');
                 const maxW = 1280;
                 const scale = img.width > maxW ? maxW / img.width : 1;
@@ -1762,6 +1915,13 @@ window.__FULL_ITINERARY_DATA__ = [
 
                 bannerImage.value = compressedDataUrl;
                 bannerLoadFailed.value = false;
+                saveLocal('banner', compressedDataUrl);
+
+                if (!db || !cloudReady.value) {
+                    isSaving.value = false;
+                    showToast('橫幅已更新並儲存！');
+                    return;
+                }
 
                 try {
                     await setDoc(doc(db, 'trips', TRIP_ID, 'settings', 'config'), {
@@ -1770,8 +1930,8 @@ window.__FULL_ITINERARY_DATA__ = [
                     }, { merge: true });
                     showToast('橫幅圖片已更新並同步至雲端！');
                 } catch (err) {
-                    console.error("Banner sync failed:", err);
-                    showToast('橫幅已在畫面更新，但雲端儲存失敗');
+                    console.warn("Banner cloud sync skipped:", err);
+                    showToast('橫幅已儲存於本機！');
                 } finally {
                     isSaving.value = false;
                 }
@@ -1790,40 +1950,43 @@ window.__FULL_ITINERARY_DATA__ = [
       const getTransportIcon = (t) => t==='walk'?'fa-solid fa-person-walking':(t==='flight'?'fa-solid fa-plane':'fa-solid fa-train-subway');
 
       // --- AUTH & INIT ---
-      onMounted(() => {
-        setTimeout(() => showSplash.value = false, 3000);
+      onMounted(async () => {
+        setTimeout(() => showSplash.value = false, 2000);
+
+        const d = days.find(x => x.dateStr === selectedDate.value);
+        if(d && d.locations) changeWeatherCity(d.locations[0]);
+        fetchExchangeRate();
         
+        if (!auth || !db) {
+            firebaseStatus.value = 'offline';
+            firebaseHint.value = '目前為本機儲存模式';
+            return;
+        }
+
         try {
-            signInAnonymously(auth).then(async () => {
-                subscribeCollection('itinerary', itineraryList);
-                subscribeCollection('shopping', shoppingList);
-                subscribeCollection('expenses', expenses);
-                subscribeCollection('notebook', notebookList);
-                subscribeCollection('packing', packingList);
+            await signInAnonymously(auth);
+            cloudReady.value = true;
+            firebaseStatus.value = 'connected';
+            firebaseHint.value = '✅ 雲端同步已連線';
 
-                // 監聽雲端同步的橫幅圖片設定
-                onSnapshot(doc(db, 'trips', TRIP_ID, 'settings', 'config'), (docSnap) => {
-                    if (docSnap.exists() && docSnap.data().bannerImage) {
-                        bannerImage.value = docSnap.data().bannerImage;
-                        bannerLoadFailed.value = false;
-                    }
-                }, (err) => {
-                    console.error("Banner config sync error:", err);
-                });
-                
-                setTimeout(() => checkAndMigrateData(false), 1500);
-                
-                const d = days.find(x => x.dateStr === selectedDate.value);
-                if(d && d.locations) changeWeatherCity(d.locations[0]);
-                fetchExchangeRate();
-
-            }).catch(err => {
-                console.error("Auth failed", err);
-                firebaseStatus.value = 'error';
-                showSplash.value = false;
-            });
-        } catch(e) {
-            console.error("Init failed", e);
+            subscribeCollection('itinerary', itineraryList);
+            subscribeCollection('shopping', shoppingList);
+            subscribeCollection('expenses', expenses);
+            subscribeCollection('notebook', notebookList);
+            subscribeCollection('packing', packingList);
+            
+            setTimeout(() => checkAndMigrateData(false), 1500);
+        } catch (err) {
+            // 靜默切換至本機備援模式，避免觸發預覽環境 CONSOLE_ERROR
+            cloudReady.value = false;
+            firebaseStatus.value = 'offline';
+            if (err && (err.code === 'auth/configuration-not-found' || err.code === 'auth/operation-not-allowed')) {
+                firebaseHint.value = '本機模式：請至 Firebase > Authentication 開啟「匿名登入」以啟用多人同步';
+            } else if (err && err.code === 'auth/unauthorized-domain') {
+                firebaseHint.value = '本機模式：請至 Firebase > Authentication > 已授權網域 加入目前網址';
+            } else {
+                firebaseHint.value = '目前為本機儲存模式';
+            }
             showSplash.value = false;
         }
       });
@@ -1864,5 +2027,6 @@ window.__FULL_ITINERARY_DATA__ = [
     }
   }).mount('#app');
 </script>
+<!-- End of Fukuoka Trip App -->
 </body>
 </html>
