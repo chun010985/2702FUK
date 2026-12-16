@@ -818,31 +818,88 @@
 
       <!-- 內容區塊 -->
       <div v-else class="animate-slide-up">
-          <div class="bg-gradient-to-r from-sakura to-sakura-dark rounded-2xl p-6 text-white shadow-soft mb-6 text-center transition-all duration-300">
-            <p class="text-base opacity-90 mb-1 flex items-center justify-center gap-2">
-                <i class="fa-solid fa-user-tag text-sm"></i>
-                {{ currentMemberFilter === 'ALL' ? '目前總' : currentMemberFilter + ' 的' }}花費 (JPY)
-            </p>
-            <h2 class="text-4xl font-bold font-mono">¥ {{ filteredTotalExpense.toLocaleString() }}</h2>
-            <p class="text-sm opacity-70 mt-2">約 TWD {{ (filteredTotalExpense * currentRate).toLocaleString(undefined, {maximumFractionDigits: 0}) }}</p>
+          <!-- 日期篩選與每日小計面板 (全部 + 7天剛好 4x2 網格一目了然) -->
+          <div class="bg-white rounded-2xl p-3 shadow-card mb-4 border border-winter-light/80">
+            <div class="flex items-center justify-between mb-2 px-1">
+              <span class="text-xs font-bold text-winter-dark flex items-center gap-1.5">
+                <i class="fa-regular fa-calendar-check"></i>篩選日期與日支出統計
+              </span>
+              <span v-if="currentExpenseDateFilter !== 'ALL'" @click="currentExpenseDateFilter = 'ALL'" class="text-[11px] font-bold text-sakura cursor-pointer hover:underline">
+                顯示全部日期
+              </span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <!-- 全部日期按鈕 -->
+              <button type="button" @click="currentExpenseDateFilter = 'ALL'"
+                :class="['py-2 px-1 rounded-xl border text-center transition-all flex flex-col items-center justify-center', currentExpenseDateFilter === 'ALL' ? 'bg-winter-dark text-white border-winter-dark shadow-sm' : 'bg-gray-50/80 text-gray-600 border-gray-100 hover:bg-winter-light/40']">
+                <span class="text-xs font-bold leading-tight">全部日期</span>
+                <span class="text-[11px] font-mono mt-0.5 truncate max-w-full" :class="currentExpenseDateFilter === 'ALL' ? 'text-white/90' : 'text-gray-400'">
+                  ¥{{ memberTotalExpense.toLocaleString() }}
+                </span>
+              </button>
+              <!-- 各日支出按鈕 -->
+              <button v-for="d in days" :key="d.dateStr" type="button" @click="currentExpenseDateFilter = d.dateStr"
+                :class="['py-2 px-1 rounded-xl border text-center transition-all flex flex-col items-center justify-center', currentExpenseDateFilter === d.dateStr ? 'bg-sakura text-white border-sakura shadow-sm' : 'bg-white text-gray-700 border-gray-100 hover:border-sakura-light']">
+                <span class="text-xs font-bold leading-tight">
+                  {{ d.displayDate }} <span class="text-[10px] font-normal opacity-80">({{ d.dayOfWeek.replace('週', '') }})</span>
+                </span>
+                <span class="text-[11px] font-mono mt-0.5 truncate max-w-full"
+                  :class="currentExpenseDateFilter === d.dateStr ? 'text-white font-bold' : (dailyExpenseMap[d.dateStr] > 0 ? 'text-sakura-dark font-bold' : 'text-gray-300')">
+                  {{ dailyExpenseMap[d.dateStr] > 0 ? '¥' + dailyExpenseMap[d.dateStr].toLocaleString() : '¥0' }}
+                </span>
+              </button>
+            </div>
           </div>
 
-          <div class="bg-white rounded-t-2xl shadow-card min-h-[300px] pb-24">
-            <div v-for="(item, index) in filteredExpenses" :key="item.id" class="p-4 border-b border-gray-50 flex justify-between items-center" @click="openModal('expense', item)">
+          <!-- 支出統計主卡片 (依全部或單日動態切換標題與統計) -->
+          <div class="bg-gradient-to-r from-sakura to-sakura-dark rounded-2xl p-6 text-white shadow-soft mb-5 text-center transition-all duration-300 relative overflow-hidden">
+            <p class="text-sm opacity-90 mb-1 flex items-center justify-center gap-1.5 font-bold">
+                <i class="fa-solid" :class="currentExpenseDateFilter === 'ALL' ? 'fa-wallet' : 'fa-calendar-day'"></i>
+                <span v-if="currentExpenseDateFilter === 'ALL'">
+                  {{ currentMemberFilter === 'ALL' ? '目前總' : currentMemberFilter + ' 的累計總' }}花費 (JPY)
+                </span>
+                <span v-else>
+                  {{ currentMemberFilter }} · {{ selectedExpenseDayLabel }} 日支出 (JPY)
+                </span>
+            </p>
+            <h2 class="text-4xl font-bold font-mono">¥ {{ filteredTotalExpense.toLocaleString() }}</h2>
+            <p class="text-sm opacity-80 mt-1.5">
+              約 TWD {{ (filteredTotalExpense * currentRate).toLocaleString(undefined, {maximumFractionDigits: 0}) }}
+              <span class="mx-1 opacity-50">|</span>
+              共 {{ filteredExpenses.length }} 筆
+            </p>
+            <!-- 當檢視單日支出時，下方貼心顯示旅程總累計方便對照 -->
+            <div v-if="currentExpenseDateFilter !== 'ALL'" class="mt-3 pt-2.5 border-t border-white/20 text-xs text-white/90 flex items-center justify-center gap-2">
+              <span>旅程累計總支出：<b class="font-mono">¥{{ memberTotalExpense.toLocaleString() }}</b></span>
+              <span class="opacity-75">(約 NT${{ (memberTotalExpense * currentRate).toLocaleString(undefined, {maximumFractionDigits: 0}) }})</span>
+            </div>
+          </div>
+
+          <!-- 花費明細列表 -->
+          <div class="bg-white rounded-t-2xl shadow-card min-h-[260px] pb-24">
+            <div class="px-4 py-3 border-b border-gray-100 flex justify-between items-center text-xs font-bold text-gray-400">
+              <span>{{ currentExpenseDateFilter === 'ALL' ? '全部花費明細' : selectedExpenseDayLabel + ' 花費明細' }}</span>
+              <span>點擊項目可編輯</span>
+            </div>
+            <div v-for="(item, index) in filteredExpenses" :key="item.id" class="p-4 border-b border-gray-50 flex justify-between items-center hover:bg-gray-50/60 cursor-pointer transition-colors" @click="openModal('expense', item)">
               <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-lg shadow-sm">
                   <i :class="getExpenseIcon(item.category)" class="text-sakura-dark"></i>
                 </div>
                 <div>
                   <h4 class="font-bold text-gray-800">{{ item.name }}</h4>
-                  <p class="text-sm text-gray-400">{{ item.date }} · {{ item.owner || '未指定' }}</p>
+                  <p class="text-xs text-gray-400 mt-0.5">{{ item.date }} · {{ item.owner || '未指定' }}</p>
                 </div>
               </div>
               <div class="text-right">
                 <p class="font-bold text-gray-800 font-mono">¥{{ Number(item.amount).toLocaleString() }}</p>
+                <p class="text-[11px] text-gray-400 font-mono">≈ NT${{ Math.round(Number(item.amount || 0) * currentRate).toLocaleString() }}</p>
               </div>
             </div>
-            <div v-if="filteredExpenses.length === 0" class="text-center py-8 text-gray-400 text-base">此分類下無紀錄</div>
+            <div v-if="filteredExpenses.length === 0" class="text-center py-12 text-gray-400 text-sm">
+              <i class="fa-solid fa-receipt text-3xl mb-2 opacity-30 block"></i>
+              {{ currentExpenseDateFilter === 'ALL' ? '目前尚無花費紀錄' : selectedExpenseDayLabel + ' 尚無花費紀錄' }}
+            </div>
           </div>
       </div>
       
@@ -1260,6 +1317,7 @@ window.__FULL_ITINERARY_DATA__ = [
       const migrationStatus = ref('');
 
       const currentMemberFilter = ref(null);
+      const currentExpenseDateFilter = ref('ALL');
       const currentNotebookFilter = ref(null);
       const currentShoppingFilter = ref(null);
       const currentPackingFilter = ref('士翔');
@@ -1268,7 +1326,10 @@ window.__FULL_ITINERARY_DATA__ = [
       // Watch Tab Change to Reset Privacy Filters
       watch(currentTab, (newVal) => {
           if (newVal !== 'shopping') currentShoppingFilter.value = null;
-          if (newVal !== 'expense') currentMemberFilter.value = null;
+          if (newVal !== 'expense') {
+              currentMemberFilter.value = null;
+              currentExpenseDateFilter.value = 'ALL';
+          }
           if (newVal !== 'notebook') currentNotebookFilter.value = null;
       });
 
@@ -1503,10 +1564,42 @@ window.__FULL_ITINERARY_DATA__ = [
         return shoppingList.value.filter(item => item.owner === currentShoppingFilter.value);
       });
 
-      const filteredExpenses = computed(() => {
+      // 該成員的所有花費 (未篩選日期前)
+      const memberExpenses = computed(() => {
         if (!currentMemberFilter.value) return [];
         if (currentMemberFilter.value === 'ALL') return expenses.value;
         return expenses.value.filter(item => item.owner === currentMemberFilter.value);
+      });
+
+      // 該成員的旅程總花費
+      const memberTotalExpense = computed(() =>
+        memberExpenses.value.reduce((sum, item) => sum + Number(item.amount || 0), 0)
+      );
+
+      // 每日支出金額統計對照表 (供日期篩選按鈕即時顯示每日小計)
+      const dailyExpenseMap = computed(() => {
+        const map = {};
+        days.forEach(d => { map[d.dateStr] = 0; });
+        memberExpenses.value.forEach(item => {
+          if (item.date && map[item.date] !== undefined) {
+            map[item.date] += Number(item.amount || 0);
+          }
+        });
+        return map;
+      });
+
+      const selectedExpenseDayLabel = computed(() => {
+        if (currentExpenseDateFilter.value === 'ALL') return '全部日期';
+        const d = days.find(x => x.dateStr === currentExpenseDateFilter.value);
+        return d ? `${d.displayDate} (${d.dayOfWeek})` : currentExpenseDateFilter.value;
+      });
+
+      // 依日期篩選後的花費列表
+      const filteredExpenses = computed(() => {
+        const list = currentExpenseDateFilter.value === 'ALL'
+          ? memberExpenses.value
+          : memberExpenses.value.filter(item => item.date === currentExpenseDateFilter.value);
+        return [...list].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
       });
 
       const filteredTotalExpense = computed(() => filteredExpenses.value.reduce((sum, item) => sum + Number(item.amount||0), 0));
@@ -1558,7 +1651,8 @@ window.__FULL_ITINERARY_DATA__ = [
             }
             if (type === 'expense') {
                 const defaultOwner = (currentMemberFilter.value && currentMemberFilter.value !== 'ALL') ? currentMemberFilter.value : '翔/君';
-                Object.assign(formData, { date: selectedDate.value, category: 'food', owner: defaultOwner, method: '現金' });
+                const defaultDate = (currentExpenseDateFilter.value && currentExpenseDateFilter.value !== 'ALL') ? currentExpenseDateFilter.value : selectedDate.value;
+                Object.assign(formData, { date: defaultDate, category: 'food', owner: defaultOwner, method: '現金' });
             }
             if (type === 'notebook') {
                 const defaultOwner = currentNotebookFilter.value ? currentNotebookFilter.value : '翔/君';
@@ -1999,7 +2093,7 @@ window.__FULL_ITINERARY_DATA__ = [
         
         // Data
         filteredItinerary, filteredShoppingList, expenses, totalExpense, filteredTotalExpense, notebookList, filteredPackingList, filteredExpenses, filteredNotebookList,
-        currentShoppingFilter, currentPackingFilter, currentMemberFilter, currentNotebookFilter, notebookOwners, newPackingItem,
+        currentShoppingFilter, currentPackingFilter, currentMemberFilter, currentExpenseDateFilter, memberTotalExpense, dailyExpenseMap, selectedExpenseDayLabel, currentNotebookFilter, notebookOwners, newPackingItem,
         
         // Actions
         openModal, closeModal, modal, formData, submitForm, deleteCurrentItem, isSaving,
