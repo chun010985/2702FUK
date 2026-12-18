@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-  <!-- 福岡之旅 2027.02.17 - 02.23 -->
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+  <!-- 福岡之旅 2027.02.17 - 02.23 -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>福岡之旅</title>
 
@@ -272,29 +273,24 @@
                             <span class="flex items-center"><i class="fa-solid fa-arrow-down text-blue-300 text-[10px] mr-0.5"></i>{{ weatherData.minTemp }}°</span>
                         </div>
                     </div>
-                    <p class="text-xs text-gray-400 font-medium mt-0.5">體感 {{ weatherData.apparentTemp }}°C</p>
+                    <span class="text-xs font-bold text-gray-400 mt-1">體感 {{ weatherData.apparentTemp }}° · {{ weatherData.description }}</span>
                  </div>
             </div>
 
-            <!-- Right: City Selector & Desc & Toggle -->
-            <div class="flex flex-col items-end">
-                 <div v-if="currentDayCities.length > 1" class="bg-gray-100/80 p-0.5 rounded-full flex gap-1 shadow-inner mb-1.5" @click.stop>
-                     <button v-for="city in currentDayCities" :key="city.name" @click.stop="changeWeatherCity(city)"
-                    :class="['text-[11px] px-2.5 py-1 rounded-full font-bold transition-all', weatherData.city === city.name ? 'bg-white text-sakura-dark shadow-sm' : 'text-gray-400 hover:text-gray-600']">
-                    {{ city.name }}
-                  </button>
-                 </div>
-                 <h2 v-else class="text-lg font-bold text-gray-700 tracking-wide flex items-center gap-1 mb-1.5">
-                    {{ weatherData.city }}
-                    <i class="fa-solid fa-location-dot text-sakura text-sm"></i>
-                 </h2>
-                 
-                 <div class="flex items-center gap-2">
-                     <span class="text-sm text-gray-500 font-bold">{{ weatherData.description }}</span>
-                     <div class="w-6 h-6 rounded-full bg-gray-50 border border-gray-100 flex items-center justify-center text-gray-300">
-                        <i class="fa-solid fa-chevron-down text-[10px] transition-transform duration-500" :class="{'rotate-180': isWeatherExpanded}"></i>
-                     </div>
-                 </div>
+            <!-- Right: City Switcher & Expand Hint -->
+            <div class="flex flex-col items-end gap-1.5">
+              <div class="flex flex-wrap justify-end gap-1" @click.stop>
+                <button v-for="loc in currentDayCities" :key="loc.name" type="button"
+                  @click="changeWeatherCity(loc)"
+                  class="px-2.5 py-1 rounded-full text-xs font-bold transition-all border"
+                  :class="weatherData.city === loc.name ? 'bg-winter-dark text-white border-winter-dark shadow-sm' : 'bg-white/90 text-gray-500 border-gray-200 hover:border-winter'">
+                  <i class="fa-solid fa-location-dot mr-1 text-[10px]" :class="weatherData.city === loc.name ? 'text-sakura-light' : 'text-sakura'"></i>{{ loc.name }}
+                </button>
+              </div>
+              <span class="text-[11px] font-bold text-gray-400 flex items-center gap-1 pr-1">
+                {{ isWeatherExpanded ? '點擊收合' : '穿搭與24h預報' }}
+                <i class="fa-solid fa-chevron-down text-[10px] transition-transform duration-300" :class="{'rotate-180': isWeatherExpanded}"></i>
+              </span>
             </div>
           </div>
         </div>
@@ -403,9 +399,14 @@
                 <span class="bg-blue-100 text-blue-600 text-sm px-2 py-1 rounded-full font-bold"><i class="fa-solid fa-plane-departure mr-1"></i>航班</span>
                 <span class="text-sm text-gray-500 font-bold">{{ item.time }}</span>
               </div>
-              <h3 class="font-bold text-gray-800 text-lg mb-1">{{ item.name }}</h3>
+              <h3 class="font-bold text-gray-800 text-lg mb-1 flex items-center gap-2">
+                {{ item.name }}
+                <button v-if="item.mapQuery" @click.stop="openMap(item.mapQuery)" class="w-7 h-7 flex items-center justify-center rounded-full hover:bg-blue-100 active:bg-blue-200 transition-colors">
+                  <i class="fa-solid fa-location-arrow text-xs text-blue-500 cursor-pointer"></i>
+                </button>
+              </h3>
               <div class="text-base text-gray-600 space-y-1"><p>{{ item.note }}</p></div>
-              <div v-if="item.description" class="text-sm text-gray-400 mt-1">{{ item.description }}</div>
+              <div v-if="item.description" class="text-sm text-gray-500 mt-1.5 whitespace-pre-line leading-relaxed">{{ item.description }}</div>
             </div>
 
             <div v-else>
@@ -424,7 +425,7 @@
               
               <h3 class="font-bold text-gray-800 text-lg mb-2 flex items-center gap-2 select-none">
                 {{ item.name }} 
-                <button @click.stop="openMap(item.name)" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-sakura-light/50 active:bg-sakura-light transition-colors -my-1">
+                <button @click.stop="openMap(item.mapQuery || item.name)" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-sakura-light/50 active:bg-sakura-light transition-colors -my-1">
                     <i class="fa-solid fa-location-arrow text-xs text-sakura cursor-pointer"></i>
                 </button>
               </h3>
@@ -434,10 +435,31 @@
                   <p v-if="item.category !== 'other' && item.category !== 'accommodation' && item.openHours" class="flex items-center"><i class="fa-regular fa-clock w-4 text-center text-gray-400 mr-1"></i> {{ item.openHours }}</p>
                   <p v-if="item.category === 'attraction' && item.ticket" class="flex items-center"><i class="fa-solid fa-ticket w-4 text-center text-yellow-500 mr-1"></i> {{ item.ticket }}</p>
                 </div>
-                <div v-if="item.description" class="text-sm bg-gray-50 p-3 rounded-lg border border-gray-100 leading-relaxed text-gray-500">
+                <div v-if="item.description" class="text-sm bg-gray-50 p-3 rounded-lg border border-gray-100 leading-relaxed text-gray-600 font-medium">
                   <p style="white-space: pre-line;">{{ item.description }}</p>
                 </div>
-                <p v-if="item.note" class="text-sm text-sakura-dark mt-1 flex items-start font-medium"><i class="fa-solid fa-circle-exclamation w-4 mt-0.5 mr-1"></i> {{ item.note }}</p>
+
+                <!-- 詳細交通方式下拉式選單 -->
+                <div v-if="item.transportDetail" class="pt-0.5">
+                  <button type="button" @click.stop="toggleTransportDetail(item.id)"
+                    class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all border"
+                    :class="isTransportExpanded(item.id) ? 'bg-winter-dark text-white border-winter-dark shadow-sm' : 'bg-winter-light/70 text-winter-dark border-winter/30 hover:bg-winter-light'">
+                    <span class="flex items-center gap-1.5 text-left">
+                      <i class="fa-solid fa-route shrink-0"></i>
+                      <span>{{ item.transportTitle || '查看詳細交通方式與乘車攻略' }}</span>
+                    </span>
+                    <span class="flex items-center gap-1 text-[11px] opacity-90 shrink-0 ml-2">
+                      {{ isTransportExpanded(item.id) ? '收合' : '展開' }}
+                      <i class="fa-solid fa-chevron-down text-[10px] transition-transform duration-300" :class="{'rotate-180': isTransportExpanded(item.id)}"></i>
+                    </span>
+                  </button>
+                  <div v-show="isTransportExpanded(item.id)"
+                    class="mt-1.5 bg-[#f3f7fb] border border-winter-light rounded-xl p-3 text-xs text-gray-600 leading-relaxed whitespace-pre-line animate-fade-in">
+                    {{ item.transportDetail }}
+                  </div>
+                </div>
+
+                <p v-if="item.note" class="text-sm text-sakura-dark mt-1 flex items-start font-medium"><i class="fa-solid fa-circle-exclamation w-4 mt-0.5 mr-1 shrink-0"></i> <span>{{ item.note }}</span></p>
               </div>
             </div>
           </div>
@@ -1005,111 +1027,1279 @@
                         <span class="text-xs font-bold text-sakura-dark bg-sakura-light px-2 py-0.5 rounded-full mb-2 inline-block">{{ formData.owner }}</span>
                         <h3 class="text-2xl font-bold text-gray-800 leading-tight">{{ formData.name }}</h3>
                     </div>
-                    <label class="flex flex-col items-center gap-1 cursor-pointer bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-100 shrink-0">
-                        <input type="checkbox" :checked="formData.bought" @change="toggleShoppingCheck(formData); formData.bought = !formData.bought" class="accent-sakura w-5 h-5 rounded-full">
-                        <span class="text-[10px] font-bold text-gray-500">{{ formData.bought ? '已購買' : '未購買' }}</span>
-                    </label>
+                    <span class="text-xs font-bold px-2.5 py-1 rounded-full shrink-0" :class="formData.bought ? 'bg-green-100 text-green-600' : 'bg-gray-100 text-gray-500'">
+                        {{ formData.bought ? '已購買' : '待購買' }}
+                    </span>
                 </div>
-                
-                <div class="mt-4">
-                    <h4 class="text-sm font-bold text-gray-400 mb-1.5 flex items-center"><i class="fa-solid fa-file-lines mr-1.5"></i>備註</h4>
-                    <div class="bg-gray-50 p-4 rounded-xl text-sm text-gray-600 leading-relaxed whitespace-pre-line border border-gray-100 min-h-[80px]">
-                        {{ formData.note || '沒有填寫備註' }}
-                    </div>
+                <div v-if="formData.note" class="bg-gray-50 p-3.5 rounded-xl border border-gray-100 text-sm text-gray-600 whitespace-pre-line leading-relaxed mt-3">
+                    {{ formData.note }}
                 </div>
-            </div>
-
-            <div class="mt-6 flex gap-3 px-2">
-                <button @click="openModal('shopping', formData)" class="flex-1 bg-sakura text-white font-bold py-3.5 rounded-xl shadow-soft hover:bg-sakura-dark transition-colors flex items-center justify-center">
-                    <i class="fa-solid fa-pen mr-2"></i>編輯內容
-                </button>
+                <div class="flex gap-3 mt-5">
+                    <button @click="openModal('shopping', formData)" class="flex-1 py-3 bg-sakura text-white rounded-xl font-bold text-sm shadow-sm hover:bg-sakura-dark transition-colors">
+                        <i class="fa-solid fa-pen mr-1.5"></i>編輯商品
+                    </button>
+                    <button @click="closeModal" class="flex-1 py-3 bg-gray-100 text-gray-600 rounded-xl font-bold text-sm hover:bg-gray-200 transition-colors">
+                        關閉
+                    </button>
+                </div>
             </div>
         </template>
-        
+
+        <!-- 花費新增與編輯模式 -->
         <template v-if="modal.type === 'expense'">
-            <div><label class="block text-sm font-medium text-gray-500 mb-1">誰付錢</label><select v-model="formData.owner" class="w-full bg-gray-50 rounded-xl p-3"><option v-for="t in travelers" :value="t">{{t}}</option></select></div>
-            <div><label class="block text-sm font-medium text-gray-500 mb-1">日期</label><select v-model="formData.date" class="w-full bg-gray-50 rounded-xl p-3"><option v-for="d in days" :value="d.dateStr">{{d.displayDate}}</option></select></div>
-            <div><label class="block text-sm font-medium text-gray-500 mb-1">類別</label>
-                <select v-model="formData.category" class="w-full bg-gray-50 rounded-xl p-3">
-                    <option value="food">飲食</option><option value="transport">交通</option><option value="shopping">購物</option><option value="ticket">門票</option><option value="accommodation">住宿</option><option value="investment">投資</option><option value="other">其他</option>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-sm font-medium text-gray-500 mb-1">誰的花費</label>
+                    <select v-model="formData.owner" class="w-full bg-blue-50 rounded-xl p-3 font-bold text-blue-800 outline-none">
+                        <option v-for="t in travelers" :key="t" :value="t">{{ t }}</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-500 mb-1">日期</label>
+                    <select v-model="formData.date" class="w-full bg-gray-50 rounded-xl p-3 border focus:border-sakura outline-none font-medium">
+                        <option v-for="d in days" :key="d.dateStr" :value="d.dateStr">{{ d.displayDate }} ({{ d.dayOfWeek }})</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-sm font-medium text-gray-500 mb-1">分類</label>
+                    <select v-model="formData.category" class="w-full bg-gray-50 rounded-xl p-3 border focus:border-sakura outline-none">
+                        <option value="food">🍜 餐飲美食</option>
+                        <option value="shopping">🛍️ 購物伴手禮</option>
+                        <option value="transport">🚇 交通車資</option>
+                        <option value="ticket">🎫 門票體驗</option>
+                        <option value="accommodation">🏨 住宿相關</option>
+                        <option value="other">✨ 其他支出</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-500 mb-1">付款方式</label>
+                    <select v-model="formData.method" class="w-full bg-gray-50 rounded-xl p-3 border focus:border-sakura outline-none">
+                        <option value="現金">💴 現金</option>
+                        <option value="信用卡">💳 信用卡</option>
+                        <option value="IC卡">🐧 交通 IC 卡</option>
+                        <option value="行動支付">📱 行動支付</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1">項目名稱</label>
+                <input type="text" v-model="formData.name" placeholder="例如：博多一幸舍拉麵、甘王草莓..." class="w-full bg-gray-50 rounded-xl p-3 border focus:border-sakura outline-none">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1">日幣金額 (JPY ¥)</label>
+                <input type="number" v-model="formData.amount" placeholder="輸入日幣金額" class="w-full bg-sakura-light/50 rounded-xl p-3 border border-sakura-light focus:border-sakura outline-none font-bold text-lg text-sakura-text font-mono">
+                <p v-if="formData.amount" class="text-xs text-gray-400 mt-1 pl-1">
+                    約合台幣 NT$ {{ Math.round(Number(formData.amount || 0) * currentRate).toLocaleString() }}
+                </p>
+            </div>
+        </template>
+
+        <!-- 筆記本新增與編輯模式 -->
+        <template v-if="modal.type === 'notebook'">
+            <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1">所屬成員</label>
+                <select v-model="formData.owner" class="w-full bg-blue-50 rounded-xl p-3 font-bold text-blue-800 outline-none">
+                    <option v-for="t in notebookOwners" :key="t" :value="t">{{ t }}</option>
                 </select>
             </div>
-            <div><label class="block text-sm font-medium text-gray-500 mb-1">項目</label><input type="text" v-model="formData.name" class="w-full bg-gray-50 rounded-xl p-3 border focus:border-sakura outline-none"></div>
-            <div><label class="block text-sm font-medium text-gray-500 mb-1">金額 (JPY)</label><input type="number" v-model="formData.amount" class="w-full bg-gray-50 rounded-xl p-3 text-xl font-mono border focus:border-sakura outline-none"></div>
-        </template>
-
-        <template v-if="modal.type === 'notebook'">
-            <div><label class="block text-sm font-medium text-gray-500 mb-1">記錄人</label><select v-model="formData.owner" class="w-full bg-gray-50 rounded-xl p-3"><option v-for="t in travelers" :value="t">{{t}}</option></select></div>
-            <div><label class="block text-sm font-medium text-gray-500 mb-1">標題</label><input type="text" v-model="formData.title" class="w-full bg-gray-50 rounded-xl p-3 border focus:border-sakura outline-none"></div>
+            <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1">標題</label>
+                <input type="text" v-model="formData.title" placeholder="輸入筆記標題..." class="w-full bg-gray-50 rounded-xl p-3 border focus:border-sakura outline-none">
+            </div>
             <div>
                 <label class="block text-sm font-medium text-gray-500 mb-1">內容</label>
-                <textarea v-model="formData.content" placeholder="請輸入備忘錄內容，例如：藥妝比價、哪裡買得到..." class="w-full bg-gray-50 rounded-xl p-3 h-32 border focus:border-sakura outline-none"></textarea>
+                <textarea v-model="formData.content" placeholder="記下訂位代號、必吃名單或備忘事項..." class="w-full bg-gray-50 rounded-xl p-3 h-32 border focus:border-sakura outline-none"></textarea>
             </div>
         </template>
-      </div>
 
-      <!-- 通用 Footer -->
-      <div class="mt-6 flex gap-3" v-if="modal.type !== 'itinerary' && modal.type !== 'shoppingDetail'">
-        <button v-if="modal.isEdit" @click="deleteCurrentItem" class="flex-1 bg-red-50 text-red-500 font-bold py-3 rounded-xl hover:bg-red-100 transition-colors">刪除</button>
-        <button @click="submitForm" class="flex-[2] bg-sakura text-white font-bold py-3 rounded-xl shadow-soft hover:bg-sakura-dark transition-colors flex items-center justify-center">
-            <i v-if="isSaving" class="fa-solid fa-spinner fa-spin mr-2"></i>
-            {{ isSaving ? '儲存中...' : (modal.isEdit ? '儲存變更' : '新增') }}
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Crop Modal -->
-  <div v-if="cropState.show" class="fixed inset-0 bg-black z-[70] flex flex-col animate-fade-in">
-    <div class="flex justify-between items-center p-4 bg-black text-white">
-        <h3 class="font-bold text-lg">裁切圖片</h3>
-        <button @click="closeCropModal"><i class="fa-solid fa-xmark text-2xl"></i></button>
-    </div>
-    <div class="flex-1 w-full relative overflow-hidden bg-black flex items-center justify-center">
-        <img id="crop-image" :src="cropState.src" style="display: block; max-width: 100%; max-height: 100%;">
-    </div>
-    <div class="p-6 bg-black pb-12 flex gap-4">
-        <button @click="closeCropModal" class="flex-1 bg-gray-800 text-white font-bold py-3 rounded-xl border border-gray-700">取消</button>
-        <button @click="confirmCrop" class="flex-[2] bg-sakura text-white font-bold py-3 rounded-xl">確認裁切</button>
-    </div>
-  </div>
-  
-  <!-- Confirm Modal -->
-  <div v-if="confirmState.show" class="fixed inset-0 z-[60] flex items-center justify-center px-4 bg-black/20 backdrop-blur-sm animate-fade-in">
-    <div class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl transform transition-all scale-100 glass-modal border border-white/50">
-      <div class="text-center">
-        <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-sakura-light mb-4">
-          <i class="fa-solid fa-question text-sakura text-xl"></i>
+        <!-- 表單底部操作按鈕 -->
+        <div v-if="modal.type !== 'shoppingDetail' && modal.type !== 'itinerary'" class="flex gap-3 pt-3">
+            <button v-if="modal.isEdit" type="button" @click="deleteCurrentItem" class="px-4 py-3 bg-red-50 text-red-500 rounded-xl font-bold text-sm hover:bg-red-100 transition-colors">
+                <i class="fa-solid fa-trash-can"></i>
+            </button>
+            <button type="button" @click="closeModal" class="flex-1 py-3 bg-gray-100 text-gray-600 rounded-xl font-bold text-sm hover:bg-gray-200 transition-colors">
+                取消
+            </button>
+            <button type="button" @click="submitForm" :disabled="isSaving" class="flex-1 py-3 bg-sakura text-white rounded-xl font-bold text-sm shadow-soft hover:bg-sakura-dark transition-colors disabled:opacity-50">
+                {{ isSaving ? '儲存中...' : '儲存' }}
+            </button>
         </div>
-        <h3 class="text-lg font-bold text-gray-900 mb-2">請確認</h3>
-        <p class="text-base text-gray-500 mb-6 whitespace-pre-line">{{ confirmState.message }}</p>
-      </div>
-      <div class="flex gap-3">
-        <button type="button" class="flex-1 rounded-xl border border-gray-300 bg-white px-4 py-2 text-base font-bold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none" @click="handleConfirm(false)">
-          取消
-        </button>
-        <button type="button" class="flex-1 rounded-xl bg-sakura px-4 py-2 text-base font-bold text-white shadow-sm hover:bg-sakura-dark focus:outline-none" @click="handleConfirm(true)">
-          確定
-        </button>
       </div>
     </div>
   </div>
 
-  <!-- Toast Notification -->
-  <div v-if="toastState.show" class="fixed top-6 left-1/2 transform -translate-x-1/2 z-[70] animate-fade-in">
-    <div class="bg-gray-800/90 text-white px-6 py-3 rounded-full shadow-xl backdrop-blur-md flex items-center gap-3 border border-white/10">
-      <i class="fa-solid fa-circle-info text-sakura"></i>
-      <span class="text-base font-bold">{{ toastState.message }}</span>
+  <!-- 圖片裁切視窗 (Cropper Modal) -->
+  <div v-if="cropState.show" class="fixed inset-0 bg-black/80 z-[60] flex flex-col items-center justify-center p-4">
+    <div class="w-full max-w-[420px] bg-white rounded-2xl overflow-hidden shadow-2xl">
+      <div class="p-3 border-b flex justify-between items-center">
+        <span class="font-bold text-gray-700 text-sm">裁切商品圖片</span>
+        <button @click="closeCropModal" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="w-full h-80 bg-black flex items-center justify-center overflow-hidden">
+        <img id="crop-image" :src="cropState.src" class="max-w-full max-h-full block">
+      </div>
+      <div class="p-3 flex gap-3 bg-white">
+        <button @click="closeCropModal" class="flex-1 py-2.5 bg-gray-100 text-gray-600 rounded-xl font-bold text-sm">取消</button>
+        <button @click="confirmCrop" class="flex-1 py-2.5 bg-sakura text-white rounded-xl font-bold text-sm shadow-sm">確認裁切</button>
+      </div>
     </div>
+  </div>
+
+  <!-- 自訂確認對話框 (取代原生 confirm) -->
+  <div v-if="confirmState.show" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-[70] flex items-center justify-center p-6 animate-fade-in">
+    <div class="glass-modal w-full max-w-[340px] rounded-2xl p-6 shadow-2xl border border-white text-center">
+      <div class="w-12 h-12 rounded-full bg-sakura-light text-sakura-dark flex items-center justify-center mx-auto mb-3 text-xl">
+        <i class="fa-solid fa-circle-question"></i>
+      </div>
+      <p class="text-gray-700 font-bold text-base whitespace-pre-line leading-relaxed mb-5">{{ confirmState.message }}</p>
+      <div class="flex gap-3">
+        <button @click="handleConfirm(false)" class="flex-1 py-2.5 bg-gray-100 text-gray-600 rounded-xl font-bold text-sm hover:bg-gray-200 transition-colors">取消</button>
+        <button @click="handleConfirm(true)" class="flex-1 py-2.5 bg-sakura text-white rounded-xl font-bold text-sm shadow-sm hover:bg-sakura-dark transition-colors">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自訂訊息提示框 (Toast 取代原生 alert) -->
+  <div v-if="toastState.show" class="fixed top-16 left-1/2 -translate-x-1/2 z-[80] bg-gray-800/90 text-white text-sm font-bold px-4 py-2.5 rounded-full shadow-lg backdrop-blur-sm animate-fade-in whitespace-nowrap">
+    {{ toastState.message }}
   </div>
 
 </div>
 
-<!-- FULL DATA SEEDING (已填入去回程航班，待補齊福岡每日行程) -->
+<!-- FULL DATA SEEDING (每日福岡行程與詳細交通資訊) -->
 <script>
 window.__FULL_ITINERARY_DATA__ = [
-  { id: 101, date: '2027-02-17', category: 'flight', name: '航班 IT270 KHH → FUK', time: '14:25', travelTime: 0, transportType: 'flight', note: '起飛 14:25 / 抵達 17:55（台灣虎航）', description: '建議於 11:55 抵達高雄小港機場辦理報到與行李托運（托運 20kg / 手提 10kg）。' },
-  { id: 701, date: '2027-02-23', category: 'flight', name: '航班 IT271 FUK → KHH', time: '19:55', travelTime: 0, transportType: 'flight', note: '起飛 19:55 / 抵達 21:55（台灣虎航）', description: '建議於 17:25 前抵達福岡機場國際線航廈辦理報到（托運 25kg / 手提 10kg）。' }
+  // ==================== DAY 1｜2027-02-17（三） ====================
+  {
+    id: 101,
+    date: '2027-02-17',
+    category: 'transport',
+    name: '抵達高雄小港機場',
+    mapQuery: '高雄國際機場國際線航廈',
+    time: '12:00',
+    travelTime: 0,
+    transportType: 'subway',
+    description: '📍 國際線航廈 3F 出境大廳（虎航 IT270 櫃檯）\n🧳 托運 20kg ／ 手提 10kg（手提＋隨身共限 2 件）',
+    transportTitle: '前往高雄機場交通方式',
+    transportDetail: '🚇 高雄捷運：搭乘紅線至「高雄國際機場站（R4）」，由 6 號出口搭電梯／手扶梯直通國際線 3 樓出境大廳。\n🚕 計程車／接送：可直接停靠國際線航廈 3 樓出境大廳門口。',
+    note: '約 11:55 開櫃報到；行動電源務必隨身攜帶不可托運，候機時可先確認 Visit Japan Web QR Code 截圖。'
+  },
+  {
+    id: 102,
+    date: '2027-02-17',
+    category: 'flight',
+    name: '台灣虎航 IT270 起飛（KHH → FUK）',
+    mapQuery: '高雄國際機場國際線航廈',
+    time: '14:25',
+    travelTime: 150,
+    transportType: 'flight',
+    note: '14:25 高雄起飛（台灣時間）→ 17:55 抵達福岡（日本時間）｜飛行 2h 30m',
+    description: '日本比台灣快 1 小時，降落前可先換好日本 SIM 卡或確認 eSIM 設定。'
+  },
+  {
+    id: 103,
+    date: '2027-02-17',
+    category: 'flight',
+    name: '抵達福岡機場（國際線航廈）',
+    mapQuery: '福岡空港 国際線ターミナル',
+    time: '17:55',
+    travelTime: 0,
+    transportType: 'flight',
+    note: '降落於福岡機場「國際線航廈（International Terminal）」',
+    description: '下機後開啟網路，沿「到着（Arrivals）」指標前往入境審查大廳。'
+  },
+  {
+    id: 104,
+    date: '2027-02-17',
+    category: 'other',
+    name: '入境審查、領取行李',
+    mapQuery: '福岡空港 国際線ターミナル',
+    time: '18:00～19:00',
+    travelTime: 0,
+    transportType: 'walk',
+    description: '🛂 出示護照與 Visit Japan Web QR Code 完成入境審查、提領行李與海關電子申報，出關即達 1F 入境大廳。',
+    note: '出關後依「国内線連絡バス（地下鉄）」指標走出 1F 外側巴士乘車處。'
+  },
+  {
+    id: 105,
+    date: '2027-02-17',
+    category: 'transport',
+    name: '接駁巴士轉地鐵、飯店入住',
+    mapQuery: 'S-PERIA HOTEL HAKATA 博多S-PERIA飯店',
+    time: '19:00～20:00',
+    travelTime: 30,
+    transportType: 'subway',
+    description: '🚌 免費接駁車（5號站牌）➔ 🚇 地鐵空港線至博多站（2站・¥260）➔ 🚶 步行 4 分鐘抵達飯店辦理入住',
+    transportTitle: '詳細轉乘步驟、飯店步行路線與直達備案',
+    transportDetail: '① 免費航廈接駁巴士（約 10～15 分鐘｜免費）：\n國際線 1F 外側「5 號站牌」搭往「國內線航廈」（約每 6～8 分鐘一班；地下鐵僅設於國內線，需先搭接駁車過跑道）。\n\n② 福岡市地下鐵空港線（2 站・約 5 分鐘｜¥260）：\n國內線下車後搭電梯至 B2「福岡空港站（K13）」，搭空港線坐 2 站即達「博多站（K11）」（可刷交通 IC 卡或感應式信用卡）。\n\n③ 博多站步行至「博多 S-Peria 飯店」（約 4 分鐘）：\n・平面好推行李（推薦）：上 1F「博多口」，往右前方「福岡朝日大廈（1F 星巴克）」過馬路沿大博通直走 200m，於「如水庵」前左轉（與日航飯店之間巷子），第 2 個十字路口右側即達。\n・地下避寒避雨：走博多駅地下街往祇園連絡通路至「P5 出口」（直通日航飯店 B1 電梯上 1F，轉入旁巷 1～2 分鐘即達，開放至 00:10）。\n\n💡 免搬行李轉乘備案：\n・西鐵直達巴士：國際線 1F「6、7 號站牌」搭至「博多站筑紫口」（約 18 分鐘，¥380），穿過車站大廳至博多口再走 4 分鐘。\n・計程車共乘：4 人搭計程車直達飯店門口約 15 分鐘，總車資約 ¥1,600～¥2,000。',
+    note: '入住時間 15:00 起，辦理 Check-in 後可先放行李稍作整理。'
+  },
+  {
+    id: 106,
+    date: '2027-02-17',
+    category: 'food',
+    name: '博多站周邊晚餐',
+    mapQuery: 'JR博多シティ',
+    time: '20:00～21:00',
+    travelTime: 4,
+    transportType: 'walk',
+    openHours: '多數營業至 22:00～23:00',
+    description: '🍜 博多麵街道（DEITOS 2F）：Shin-Shin、一幸舍、海鳴拉麵\n🍲 博多一番街／KITTE 博多：牛腸鍋、博多華味鳥水炊鍋、牛舌定食',
+    note: '飯店步行 3～4 分鐘即達；多數餐廳最後點餐為打烊前 30～60 分鐘。'
+  },
+  {
+    id: 107,
+    date: '2027-02-17',
+    category: 'shopping',
+    name: '博多站周邊散步、便利商店',
+    mapQuery: 'JR博多駅 博多口',
+    time: '21:00～22:00',
+    travelTime: 3,
+    transportType: 'walk',
+    openHours: '便利商店 24 小時營業',
+    description: '✨ 欣賞 JR 博多城站前廣場夜間燈飾，順道在飯店旁 1 分鐘內的 LAWSON／7-11 採買當季「博多甘王草莓」與宵夜飲品。',
+    note: '可順便確認博多口地下鐵與明日巴士總站方向；夜間約 6～8°C 注意保暖。'
+  },
+  {
+    id: 108,
+    date: '2027-02-17',
+    category: 'accommodation',
+    name: '返回博多 S-Peria 飯店',
+    mapQuery: 'S-PERIA HOTEL HAKATA 博多S-PERIA飯店',
+    time: '22:00',
+    travelTime: 2,
+    transportType: 'walk',
+    description: '🛁 全客房皆為乾濕分離衛浴，泡熱水澡消除搭機疲勞，養精蓄銳迎接第二天賞梅行程！',
+    note: '地址：福岡市博多區博多站前 2丁目 11-4'
+  },
+
+  // ==================== DAY 2｜2027-02-18（四） ====================
+  {
+    id: 201,
+    date: '2027-02-18',
+    category: 'food',
+    name: '飯店出發、早餐',
+    mapQuery: 'JR博多駅 博多口',
+    time: '09:00～09:30',
+    travelTime: 4,
+    transportType: 'walk',
+    description: '🥐 推薦早餐：博多站「MIGNON 現烤小可頌」、博多一番街（B1F）日式早餐／星乃珈琲店，或飯店旁超商熱食。',
+    note: '出門記得攜帶交通 IC 卡（Suica／ICOCA 等）或感應式信用卡。'
+  },
+  {
+    id: 202,
+    date: '2027-02-18',
+    category: 'transport',
+    name: '地鐵轉西鐵前往太宰府',
+    mapQuery: '太宰府駅',
+    time: '09:30～10:30',
+    travelTime: 50,
+    transportType: 'subway',
+    description: '🚇 地鐵博多→天神（¥210）➔ 🚆 西鐵福岡(天神)→二日市轉車→太宰府站（¥480）',
+    transportTitle: '詳細轉乘動線、優惠套票與直達巴士備案',
+    transportDetail: '① 福岡市地下鐵空港線（3 站・約 6 分鐘｜¥210）：\n由「博多站（K11）」搭往姪浜／筑前前原方向，坐 3 站至「天神站（K08）」。\n\n② 天神地下街步行轉乘（約 5～6 分鐘）：\n出天神站中央／東改札口，沿「天神地下街」指標往南走，搭手扶梯上 Solaria Stage 2F「西鐵福岡（天神）站 北口改札」。\n\n③ 西鐵電車（約 25～30 分鐘｜單程 ¥480）：\n搭「特急」或「急行」（免加特急費）至「西鐵二日市站」（約 15 分鐘），同站換月台轉「太宰府線」坐 2 站（5 分鐘）達終點「太宰府站」。（※09:45 前後亦有直達太宰府的急行／旅人號彩繪車，可看月台看板）。\n\n💡 省錢套票＆直達巴士備案：\n・太宰府散策套票：於西鐵天神站窗口或「my route」APP 購買（數位版 ¥1,000／紙本 ¥1,040），含天神⇔太宰府來回票＋梅枝餅兌換券 1 個！\n・博多直達巴士：亦可由博多巴士總站 1F「11 號月台」搭西鐵巴士「旅人號」直達太宰府（約 40 分鐘，¥700），回程再搭西鐵電車去天神。',
+    note: '全程皆可直接刷交通 IC 卡進出站。'
+  },
+  {
+    id: 203,
+    date: '2027-02-18',
+    category: 'attraction',
+    name: '太宰府表參道',
+    mapQuery: '太宰府天満宮表参道',
+    time: '10:30～11:00',
+    travelTime: 2,
+    transportType: 'walk',
+    openHours: '多數店家 09:00～17:30',
+    description: '✨ 必拍隈研吾設計、以 2,000 根杉木交錯的「星巴克 太宰府表參道店」，上午順光且人潮較少最好拍！',
+    note: '出太宰府站右轉即達，可先物色下午想吃的梅枝餅與草莓甜點店。'
+  },
+  {
+    id: 204,
+    date: '2027-02-18',
+    category: 'attraction',
+    name: '太宰府天滿宮、賞梅',
+    mapQuery: '太宰府天満宮',
+    time: '11:00～12:00',
+    travelTime: 5,
+    transportType: 'walk',
+    openHours: '06:30～18:30',
+    ticket: '免費參拜',
+    description: '🌺 2 月賞梅重頭戲：境內多達 6,000 株紅白梅花與傳說「飛梅」正值盛開期！\n⛩️ 必看亮點：朱紅太鼓橋、摸御神牛祈求智慧，以及藤本壯介設計的「漂浮森林臨時本殿」。',
+    note: '日本學問之神總本宮，求學業、事業與開運御守首選。'
+  },
+  {
+    id: 205,
+    date: '2027-02-18',
+    category: 'food',
+    name: '太宰府周邊午餐',
+    mapQuery: '太宰府駅 ランチ',
+    time: '12:00～13:00',
+    travelTime: 5,
+    transportType: 'walk',
+    description: '🍜 推薦名單：「一蘭 太宰府參道店」（全球唯一五角形合格碗）、「暖暮拉麵」（九州拉麵冠軍）或「福太郎」明太子烤飯糰定食。',
+    note: '13:00 前回到西鐵太宰府站前巴士站牌準備搭社區巴士。'
+  },
+  {
+    id: 206,
+    date: '2027-02-18',
+    category: 'transport',
+    name: '搭社區巴士前往竈門神社',
+    mapQuery: '太宰府駅 バス停',
+    time: '13:00～13:30',
+    travelTime: 10,
+    transportType: 'bus',
+    description: '🚌 社區巴士「まほろば號」太宰府站 ➔ 終點「內山（竈門神社前）」（約 10 分鐘｜¥100）',
+    transportTitle: '乘車站牌位置、班次與計程車備案',
+    transportDetail: '📍 乘車位置：出西鐵太宰府站正前方過小馬路，「福岡銀行太宰府支店」前站牌。\n🚌 搭乘路線：太宰府市社區巴士「まほろば号（Mahoroba 號）」往「內山（内山）」方向，終點下車即是神社階梯口。\n💳 車資與班次：單程均一價 ¥100（後門上車、前門刷 IC 卡或投現下車）；每小時約 2 班（常見為每小時 22 分、52 分前後發車）。\n🚕 計程車備案：若剛好錯過班次，4 人共乘計程車上山約 7 分鐘、總車資約 ¥1,000～¥1,200 也很划算。',
+    note: '下車時記得先拍一張站牌的回程發車時刻表（通常為每小時 10 分、40 分前後）。'
+  },
+  {
+    id: 207,
+    date: '2027-02-18',
+    category: 'attraction',
+    name: '寶滿宮竈門神社',
+    mapQuery: '宝満宮 竈門神社',
+    time: '13:30～14:30',
+    travelTime: 2,
+    transportType: 'walk',
+    openHours: '授與所 08:30～18:00',
+    ticket: '免費參拜',
+    description: '💞 九州超人氣結緣神社！擁有片山正通打造的時尚玻璃御守授與所與山景展望台，也是《鬼滅之刃》竈門炭治郎聖地（滿滿手繪繪馬牆）。',
+    note: '水鏡御守、紅線結緣御守與四季限定御朱印非常精緻。'
+  },
+  {
+    id: 208,
+    date: '2027-02-18',
+    category: 'transport',
+    name: '返回太宰府站',
+    mapQuery: '太宰府駅',
+    time: '14:30～15:00',
+    travelTime: 10,
+    transportType: 'bus',
+    description: '🚌 社區巴士「まほろば號」內山 ➔ 西鐵太宰府站（約 10 分鐘｜¥100）',
+    transportTitle: '回程乘車位置說明',
+    transportDetail: '於神社階梯下方原下車處「內山（竈門神社前）」站牌搭乘「まほろば号」返回「西鐵太宰府站」（單程 ¥100，可刷交通 IC 卡），下車即回到表參道口。'
+  },
+  {
+    id: 209,
+    date: '2027-02-18',
+    category: 'food',
+    name: '表參道、梅枝餅、甜點',
+    mapQuery: 'かさの家 太宰府',
+    time: '15:00～16:00',
+    travelTime: 3,
+    transportType: 'walk',
+    description: '🍘 現烤梅枝餅（約 ¥180）：最推名店「かさの家（傘之家）」、「寺田屋」\n🍓 人氣甜點：「天山 本店」鬼瓦最中甘王草莓大福、「太宰府布丁」',
+    note: '請於店前座位或內用區品嚐完畢，避免邊走邊吃喔！'
+  },
+  {
+    id: 210,
+    date: '2027-02-18',
+    category: 'transport',
+    name: '搭西鐵返回天神',
+    mapQuery: '西鉄福岡(天神)駅',
+    time: '16:00～17:00',
+    travelTime: 30,
+    transportType: 'subway',
+    description: '🚆 西鐵太宰府站 ➔ 西鐵二日市轉特急／急行 ➔ 西鐵福岡(天神)站（約 25～30 分鐘｜¥480）',
+    transportTitle: '詳細換乘方式說明',
+    transportDetail: '由「太宰府站」搭太宰府線坐 2 站（5 分鐘）至「西鐵二日市站」，依月台指標換乘往「福岡（天神）」方向的「特急」或「急行」列車（約 15～18 分鐘，免加特急費），直達終點「西鐵福岡（天神）站」。'
+  },
+  {
+    id: 211,
+    date: '2027-02-18',
+    category: 'shopping',
+    name: '天神地下街、新天町商店街（視營業情況）',
+    mapQuery: '天神地下街',
+    time: '17:00～18:30',
+    travelTime: 3,
+    transportType: 'walk',
+    openHours: '地下街店鋪多為 10:00～20:00',
+    description: '🛍️ 天神地下街：歐風石磚街景、服飾藥妝，必吃「RINGO 卡士達蘋果派」、「BAKE 起司塔」\n🕰️ 新天町商店街：緊鄰車站北側的懷舊商店街（視現場營業情況順遊）',
+    transportTitle: '前往下一站（中洲河畔）步行路線',
+    transportDetail: '逛完後可由天神地下街東側出口上地面，穿過「天神中央公園」走上「福博相逢橋」前往中洲河畔（步行約 8～10 分鐘）。'
+  },
+  {
+    id: 212,
+    date: '2027-02-18',
+    category: 'attraction',
+    name: '中洲河畔散步、夜景',
+    mapQuery: '福博であい橋',
+    time: '18:30～19:30',
+    travelTime: 10,
+    transportType: 'walk',
+    description: '🌃 漫步「福博相逢橋」與那珂川畔，欣賞中洲霓虹倒影、觀光遊船與屋台街景，一路散步至整棟高掛紅燈籠的「一蘭本社總本店」大樓。',
+    note: '夜晚河畔風較涼，記得拉好外套與圍巾。'
+  },
+  {
+    id: 213,
+    date: '2027-02-18',
+    category: 'attraction',
+    name: '一蘭和樂團表演（若復演）',
+    mapQuery: '一蘭 本社総本店',
+    time: '19:30～20:30',
+    travelTime: 5,
+    transportType: 'walk',
+    description: '🎵 於一蘭本社總本店大樓前欣賞二樓陽台燈籠與「一蘭和樂團」現場演奏（若出發時已恢復演出）。',
+    note: '⚠️ 目前官方仍公告暫停表演；若出發時尚未復演，無須刻意等待，直接提早於 19:30 入店吃晚餐即可！'
+  },
+  {
+    id: 214,
+    date: '2027-02-18',
+    category: 'food',
+    name: '一蘭拉麵總本店晚餐',
+    mapQuery: '一蘭 本社総本店',
+    time: '20:30～21:30',
+    travelTime: 0,
+    transportType: 'walk',
+    openHours: '24 小時營業',
+    description: '🍜 全球總本店體驗：2F 為經典單人「味集中座位」；1F 為總本店限定懷舊「一蘭屋台」（可同桌吃拉麵配燒豚皿與抹茶杏仁豆腐）。',
+    note: '若提早用餐，飯後還可順逛隔壁棟 24 小時營業的「唐吉訶德 中洲店」！'
+  },
+  {
+    id: 215,
+    date: '2027-02-18',
+    category: 'accommodation',
+    name: '返回博多 S-Peria 飯店',
+    mapQuery: 'S-PERIA HOTEL HAKATA 博多S-PERIA飯店',
+    time: '22:00',
+    travelTime: 10,
+    transportType: 'subway',
+    description: '🚇 地鐵中洲川端站 ➔ 博多站（2 站・3 分鐘｜¥210）➔ 🚶 步行 4 分鐘回飯店',
+    transportTitle: '詳細乘車入口與回飯店路線',
+    transportDetail: '一蘭總本店旁即有地下鐵「中洲川端站（K09）」2 號出口，搭乘空港線（往福岡空港方向）坐 2 站即達「博多站（K11）」，出博多口或走地下街 P5 出口步行 4 分鐘返回飯店。'
+  },
+
+  // ==================== DAY 3｜2027-02-19（五） ====================
+  {
+    id: 301,
+    date: '2027-02-19',
+    category: 'food',
+    name: '飯店出發、購買早餐',
+    mapQuery: '博多バスターミナル',
+    time: '08:00～08:30',
+    travelTime: 6,
+    transportType: 'walk',
+    description: '🥪 於飯店旁超商或「博多巴士總站」1F／B1F（麥當勞、咖啡麵包店、全家）買好早餐與熱飲帶上巴士享用。',
+    transportTitle: '前往博多巴士總站 3F 路線',
+    transportDetail: '從飯店步行約 5～6 分鐘至 JR 博多站博多口左側白色大樓「博多バスターミナル（博多巴士總站）」，搭電梯或手扶梯直上「3 樓高速巴士乘車大廳」。',
+    note: '請務必於 08:35 前抵達巴士總站 3 樓候車！'
+  },
+  {
+    id: 302,
+    date: '2027-02-19',
+    category: 'transport',
+    name: '高速巴士「ゆふいん號」前往由布院',
+    mapQuery: '由布院駅前バスセンター',
+    time: '08:48～10:59',
+    travelTime: 131,
+    transportType: 'bus',
+    description: '🚌 博多巴士總站 3F「34號月台」08:48 發車 ➔ 10:59 抵達由布院站前巴士中心（全車預約指定席）',
+    transportTitle: '乘車月台、票價與 WEB 回數券省錢攻略',
+    transportDetail: '📍 乘車月台：博多巴士總站 3 樓「34 號乘車處（34番のりば）」。\n🚌 班次資訊：高速巴士「ゆふいん号（Yufuin 號）」08:48 發車 → 約 10:59～11:01 達「由布院駅前バスセンター」（車內附設洗手間與充電孔）。\n🎫 訂票省錢攻略：全車指定席，單程原價 ¥3,250；出發前 1 個月可於 Highwaybus.com 線上預訂「WEB 4 枚回數券（¥10,000，平均單程僅 ¥2,500，兩人來回剛好 4 張！）」或 WEB 來回優惠票，手機出示電子票畫面即可上車。',
+    note: '由布院早班車極易客滿，務必提前 1 個月開放訂票時上網預約劃位。'
+  },
+  {
+    id: 303,
+    date: '2027-02-19',
+    category: 'attraction',
+    name: '由布院車站、站前街道',
+    mapQuery: '由布院駅',
+    time: '11:00～11:30',
+    travelTime: 2,
+    transportType: 'walk',
+    description: '🏔️ 參觀磯崎新設計的純黑木造「JR 由布院站」，站在車站正門口即可拍到「由布見通」街景正對雙峰「由布岳」的經典畫面！',
+    note: '下車步行 1 分鐘即達，可順便確認巴士中心洗手間與下午回程候車處。'
+  },
+  {
+    id: 304,
+    date: '2027-02-19',
+    category: 'attraction',
+    name: '湯之坪街道',
+    mapQuery: '湯の坪街道',
+    time: '11:30～12:30',
+    travelTime: 5,
+    transportType: 'walk',
+    openHours: '多數店家 10:00～17:00',
+    description: '🍰 沿途必逛名店：「B-speak 生乳捲」、「金賞和牛可樂餅」、「Milch 現烤半熟起司蛋糕」，以及吉卜力橡子共和國、史努比茶屋、Miffy 森之廚房。',
+    note: '全段平緩好走；B-speak 生乳捲極搶手，經過可先購買。'
+  },
+  {
+    id: 305,
+    date: '2027-02-19',
+    category: 'food',
+    name: '由布院特色午餐',
+    mapQuery: '由布まぶし 心 金鱗湖本店',
+    time: '12:30～13:30',
+    travelTime: 5,
+    transportType: 'walk',
+    description: '🍲 首推名物：「由布まぶし 心」（豐後牛／地雞／鰻魚 釜飯三吃，金鱗湖本店或站前店），或「鞠智」豐後牛蕎麥麵、地雞烏龍麵。',
+    note: '尖峰時段若金鱗湖本店排隊較長，亦可彈性改吃站前分店或周邊鄉土料理。'
+  },
+  {
+    id: 306,
+    date: '2027-02-19',
+    category: 'attraction',
+    name: '由布院花卉村（Yufuin Floral Village）',
+    mapQuery: '湯布院フローラルビレッジ',
+    time: '13:30～14:00',
+    travelTime: 3,
+    transportType: 'walk',
+    openHours: '09:30～17:30',
+    ticket: '免費入園',
+    description: '🦉 重現英國科茲窩鵝黃色石造小屋的童話村落，聚集彼得兔、嚕嚕米、魔女宅急便琪琪麵包店與可愛小矮羊、鴨子。',
+    note: '走出花卉村再步行約 3～4 分鐘即達金鱗湖。'
+  },
+  {
+    id: 307,
+    date: '2027-02-19',
+    category: 'attraction',
+    name: '金鱗湖、天祖神社',
+    mapQuery: '金鱗湖 天祖神社',
+    time: '14:00～15:00',
+    travelTime: 4,
+    transportType: 'walk',
+    ticket: '免費參觀',
+    description: '⛩️ 湖底同時湧出清泉與溫泉，冬日湖面常飄渺夢幻水氣；繞至南側「天祖神社」可拍到佇立湖水中的絕美水上石鳥居與由布岳倒影！',
+    note: '環湖步道平緩舒適，繞行一圈約 25～30 分鐘。'
+  },
+  {
+    id: 308,
+    date: '2027-02-19',
+    category: 'attraction',
+    name: '大分川畔鄉間散步、自由活動',
+    mapQuery: '大分川 ゆふいん山水館前',
+    time: '15:00～16:00',
+    travelTime: 8,
+    transportType: 'walk',
+    description: '🌾 避開主街人潮，沿著大分川溪畔步道（御幸橋～城橋）慢步，飽覽毫無遮擋的由布岳山景、田園風光與觀光馬車。',
+    note: '也可順道欣賞隈研吾設計的「COMICO ART MUSEUM」外觀。'
+  },
+  {
+    id: 309,
+    date: '2027-02-19',
+    category: 'food',
+    name: '咖啡廳、甜點、返回巴士站',
+    mapQuery: '由布院駅前バスセンター',
+    time: '16:00～17:00',
+    travelTime: 10,
+    transportType: 'walk',
+    description: '☕ 下午茶暖身推薦：金鱗湖畔「Café La Ruche」、龜之井別莊「茶房 天井棧敷」或站前「鞠智銅鑼燒」，並順路採買柚子胡椒與溫泉布丁。',
+    note: '多數店家 17:00 打烊，請於 16:40 前回到「由布院站前巴士中心」候車！'
+  },
+  {
+    id: 310,
+    date: '2027-02-19',
+    category: 'transport',
+    name: '高速巴士返回博多',
+    mapQuery: '博多バスターミナル',
+    time: '17:00～19:30',
+    travelTime: 135,
+    transportType: 'bus',
+    description: '🚌 由布院站前巴士中心 ➔ 博多巴士總站（約 2 小時 15 分｜全車預約指定席）',
+    transportTitle: '回程末班車時間與乘車提醒',
+    transportDetail: '🚌 搭乘路線：高速巴士「ゆふいん号」返回「博多バスターミナル（博多巴士總站）」。\n⏰ 班次提醒：由布院往博多的傍晚末段班次通常為 16:50 或 17:00／17:15 前後發車（依當季時刻表與預訂班次為準，單程 ¥3,250 或使用 WEB 回數券）。',
+    note: '請務必依預訂票券上的發車時刻提前 10～15 分鐘抵達巴士中心上車。'
+  },
+  {
+    id: 311,
+    date: '2027-02-19',
+    category: 'food',
+    name: '博多站周邊晚餐',
+    mapQuery: '博多もつ鍋 おおやま KITTE博多',
+    time: '19:30～20:30',
+    travelTime: 3,
+    transportType: 'walk',
+    description: '🍲 暖冬名物推薦：「おおやま（大山牛腸鍋）」、「前田屋牛腸鍋」、「博多華味鳥水炊雞肉鍋」或「利久炭燒牛舌」（JR 博多城／KITTE 博多）。',
+    note: '週五晚間牛腸鍋名店較熱門，有鎖定店家可提前線上預約。'
+  },
+  {
+    id: 312,
+    date: '2027-02-19',
+    category: 'accommodation',
+    name: '返回博多 S-Peria 飯店',
+    mapQuery: 'S-PERIA HOTEL HAKATA 博多S-PERIA飯店',
+    time: '21:00',
+    travelTime: 4,
+    transportType: 'walk',
+    description: '🌙 從博多口步行 4 分鐘回飯店休息，為明日門司港與小倉一日遊充電。',
+    note: '隔天 08:30 出發搭 JR。'
+  },
+
+  // ==================== DAY 4｜2027-02-20（六） ====================
+  {
+    id: 401,
+    date: '2027-02-20',
+    category: 'food',
+    name: '飯店出發、早餐',
+    mapQuery: 'JR博多駅',
+    time: '08:30～09:00',
+    travelTime: 4,
+    transportType: 'walk',
+    description: '🥐 於 JR 博多站內「TRANDOR 麵包店」、博多口星巴克或一番街享用早餐後進入 JR 改札口。',
+    note: '請走「JR 九州在來線」改札口（勿誤刷 IC 卡進入新幹線改札口）。'
+  },
+  {
+    id: 402,
+    date: '2027-02-20',
+    category: 'transport',
+    name: '搭 JR 前往門司港',
+    mapQuery: '門司港駅',
+    time: '09:00～10:30',
+    travelTime: 85,
+    transportType: 'JR',
+    description: '🚆 JR 鹿兒島本線「快速」直達（約 85 分｜刷 IC 卡 ¥1,730）或 搭特急 Sonic 至小倉轉乘（約 60 分）',
+    transportTitle: '兩種 JR 搭法比較、月台編號與省錢購票攻略',
+    transportDetail: '🅰️ 省錢免換票｜JR 鹿兒島本線「快速／區間快速」（約 1 小時 25～30 分｜¥1,730）：\n於 JR 博多站「1 號或 2 號月台」搭往「門司港」方向快速列車一班直達，直接刷交通 IC 卡即可！（※若搭到終點為「小倉」的快速，於小倉站同月台換往門司港普通車，再坐 3 站・14 分鐘即達）。\n\n🅱️ 快速舒適｜JR 特急「Sonic（音速號）」＋ 小倉轉乘（約 60～65 分）：\n博多搭特急 Sonic 至「小倉站」（約 45 分鐘），同站轉乘普通車至「門司港站」（14 分鐘）。可於 JR 九州官網預購早鳥「九州ネットきっぷ」享優惠價。',
+    note: '搭乘 09:00 前後班次，約 10:20～10:30 即可抵達終點門司港站。'
+  },
+  {
+    id: 403,
+    date: '2027-02-20',
+    category: 'attraction',
+    name: '門司港車站、舊門司三井俱樂部',
+    mapQuery: '旧門司三井倶楽部',
+    time: '10:30～11:00',
+    travelTime: 2,
+    transportType: 'walk',
+    openHours: '舊門司三井俱樂部 09:00～17:00',
+    ticket: '1F 免費參觀（2F 愛因斯坦記憶館 ¥150）',
+    description: '🏛️ JR 門司港車站：日本首座國家重要文化財現役木造車站（必拍 0 哩紀念碑與一樓大正風星巴克）。\n🏠 舊門司三井俱樂部：出站過馬路 1 分鐘，1922 年愛因斯坦訪日曾下榻的歐風半木造洋館。'
+  },
+  {
+    id: 404,
+    date: '2027-02-20',
+    category: 'attraction',
+    name: '九州鐵道紀念館（備選）',
+    mapQuery: '九州鉄道記念館',
+    time: '11:00～12:00',
+    travelTime: 3,
+    transportType: 'walk',
+    openHours: '09:00～17:00',
+    ticket: '成人 ¥300',
+    description: '🚂 明治紅磚鐵道本社改建，展示經典蒸汽火車、復古木造寢台車廂（可登車參觀）與電車駕駛模擬器（若不入館亦可漫步港灣洋館群拍照）。',
+    note: '週六燒咖哩名店易排隊，建議 11:45 左右可提早走去餐廳卡位！'
+  },
+  {
+    id: 405,
+    date: '2027-02-20',
+    category: 'food',
+    name: '門司港燒咖哩午餐',
+    mapQuery: '門司港 焼きカレー',
+    time: '12:00～13:00',
+    travelTime: 4,
+    transportType: 'walk',
+    description: '🍛 門司港發祥名物「半熟蛋起司焗烤燒咖哩」三大名店：\n・「伽哩本舗 門司港レトロ店」（2F 海景昭和風味）\n・「Bear Fruits」（上戶彩激推特製香料）\n・「Princess Phi Phi」（港邊南洋海鮮蔬菜風味）',
+    note: '焗烤鐵盤剛上桌極燙口，享用時請小心。'
+  },
+  {
+    id: 406,
+    date: '2027-02-20',
+    category: 'shopping',
+    name: '門司港懷舊區、海峽廣場',
+    mapQuery: '門司港レトロ海峡プラザ',
+    time: '13:00～14:00',
+    travelTime: 3,
+    transportType: 'walk',
+    openHours: '10:00～20:00',
+    description: '🍌 沿港灣欣賞舊大阪商船、舊門司稅關紅磚洋樓，逛「海峽廣場」伴手禮商場，必拍港邊逗趣「香蕉人雕像」與品嚐香蕉甜點霜淇淋！',
+    note: '13:55 前散步至旁邊的「藍翼門司吊橋」準備看 14:00 整點開橋秀。'
+  },
+  {
+    id: 407,
+    date: '2027-02-20',
+    category: 'attraction',
+    name: '藍翼門司吊橋、門司港懷舊展望室',
+    mapQuery: '門司港レトロ展望室',
+    time: '14:00～14:30',
+    travelTime: 3,
+    transportType: 'walk',
+    openHours: '展望室 10:00～22:00（14:00 整點開橋）',
+    ticket: '吊橋免費 ／ 展望室成人 ¥300',
+    description: '🌉 藍翼門司吊橋：14:00 整點伴隨音樂升起 60 度開橋（約 14:20 閉合）。\n🔭 門司港展望室：搭電梯直上 31 樓（103m 高），360 度俯瞰關門海峽、關門大橋與對岸山口縣下關全景！',
+    note: '參觀完步行約 8 分鐘回 JR 門司港站搭車前往小倉。'
+  },
+  {
+    id: 408,
+    date: '2027-02-20',
+    category: 'transport',
+    name: '搭 JR 前往小倉',
+    mapQuery: '小倉駅',
+    time: '14:30～15:00',
+    travelTime: 14,
+    transportType: 'JR',
+    description: '🚆 JR 鹿兒島本線 門司港站 ➔ 小倉站（3 站・約 14 分鐘｜刷 IC 卡 ¥340）',
+    transportTitle: '乘車資訊與小倉站出站口指引',
+    transportDetail: '於起點「門司港站」搭乘 JR 鹿兒島本線（普通或快速皆可），坐 3 站（門司港→小森江→門司→小倉）約 13～14 分鐘抵達「小倉站」。出改札口後請往「小倉城口（南口）」方向出站。'
+  },
+  {
+    id: 409,
+    date: '2027-02-20',
+    category: 'attraction',
+    name: '小倉城（含步行）',
+    mapQuery: '小倉城',
+    time: '15:00～16:30',
+    travelTime: 13,
+    transportType: 'walk',
+    openHours: '09:00～19:00（最後入城 18:30）',
+    ticket: '天守閣成人 ¥350',
+    description: '🏯 福岡縣唯一擁有天守閣的名城！罕見「唐造」建築外觀，內部設有無障礙電梯、流鏑馬射箭互動遊戲、大名轎子體驗與頂樓展望空間。',
+    transportTitle: '小倉站步行至小倉城路線（約 12～15 分鐘）',
+    transportDetail: '由 JR 小倉站南口（小倉城口）出站，可沿平和通／魚町往西走過紫川「鷗外橋」或「室町大橋」，穿過 Riverwalk 北九州商場即達小倉城天守閣廣場。'
+  },
+  {
+    id: 410,
+    date: '2027-02-20',
+    category: 'attraction',
+    name: '八坂神社（小倉祇園）',
+    mapQuery: '小倉祇園 八坂神社',
+    time: '16:30～17:00',
+    travelTime: 2,
+    transportType: 'walk',
+    openHours: '社務所 09:00～17:00',
+    ticket: '免費參拜',
+    description: '⛩️ 緊鄰小倉城北側護城河旁，擁有 400 年歷史的總鎮守神社；境內石鳥居正後方可拍到「鳥居完美框住小倉城天守閣」的經典機位！',
+    transportTitle: '前往魚町銀天街步行路線',
+    transportDetail: '由八坂神社東側大鳥居出門，過紫川橋樑步行約 6～7 分鐘即進入魚町銀天街。'
+  },
+  {
+    id: 411,
+    date: '2027-02-20',
+    category: 'shopping',
+    name: '魚町銀天街',
+    mapQuery: '魚町銀天街',
+    time: '17:00～18:00',
+    travelTime: 7,
+    transportType: 'walk',
+    openHours: '多數店家營業至 19:30～20:00',
+    description: '🥖 日本最早的拱廊商店街發祥地！集結藥妝雜貨，還可順買小倉站前「Shiroya（シロヤ）」超人氣煉乳法國麵包與鮮奶油小餐包。',
+    note: '一路往北逛就會自然接回 JR 小倉站南口美食圈。'
+  },
+  {
+    id: 412,
+    date: '2027-02-20',
+    category: 'food',
+    name: '小倉在地晚餐',
+    mapQuery: '資さんうどん 魚町店',
+    time: '18:00～19:00',
+    travelTime: 3,
+    transportType: 'walk',
+    description: '🍜 北九州靈魂美食推薦：「資さんうどん（魚町店）」牛蒡天婦羅肉烏龍麵＋關東煮、「小倉鐵鍋煎餃（鉄なべ）」或「田舎庵」百年鰻魚飯。',
+    note: '用餐完步行約 4～5 分鐘即達 JR 小倉站。'
+  },
+  {
+    id: 413,
+    date: '2027-02-20',
+    category: 'transport',
+    name: '搭 JR 返回博多、飯店',
+    mapQuery: 'S-PERIA HOTEL HAKATA 博多S-PERIA飯店',
+    time: '19:00～21:00',
+    travelTime: 65,
+    transportType: 'JR',
+    description: '🚄 小倉→博多三選一：新幹線 15 分（¥2,160）／ 特急 Sonic 45 分 ／ JR 快速 65 分（¥1,520）➔ 步行 4 分回飯店',
+    transportTitle: '三種回程交通方式詳細比較',
+    transportDetail: '・方式 A（最省錢｜JR 在來線快速）：搭鹿兒島本線快速往博多（約 65～70 分鐘，直接刷 IC 卡 ¥1,520）。\n・方式 B（舒適對號｜JR 特急 Sonic）：搭音速號至博多（約 45～50 分鐘，建議買官網網路優惠票）。\n・方式 C（最快秒回｜JR 山陽新幹線）：若逛累想火速回飯店，從小倉站「新幹線改札口」購票搭山陽新幹線（Nozomi／Sakura／Kodama 皆停），僅 15 分鐘直達博多站（自由席 ¥2,160，只比在來線多 ¥640 卻省下近 1 小時）！',
+    note: '抵達博多站後由博多口步行 4 分鐘返回飯店。'
+  },
+
+  // ==================== DAY 5｜2027-02-21（日） ====================
+  {
+    id: 501,
+    date: '2027-02-21',
+    category: 'food',
+    name: '飯店出發、早餐',
+    mapQuery: 'JR博多駅',
+    time: '09:00～09:30',
+    travelTime: 4,
+    transportType: 'walk',
+    description: '☕ 步行 4 分鐘至 JR 博多站享用咖啡廳早餐、可頌或飯糰定食。',
+    note: '前往南藏院的「8 號月台」位於 JR 博多站最裡側，請預留 5 分鐘進站步行時間。'
+  },
+  {
+    id: 502,
+    date: '2027-02-21',
+    category: 'transport',
+    name: '搭 JR 前往南藏院',
+    mapQuery: '城戸南蔵院前駅',
+    time: '09:30～10:30',
+    travelTime: 25,
+    transportType: 'JR',
+    description: '🚆 JR 博多站「8號月台」福北ゆたか線 ➔ 城戶南藏院前站（快速 21 分／普通 27 分｜¥450）',
+    transportTitle: '月台位置、車資與出站步行指引',
+    transportDetail: '🚆 乘車月台：JR 博多站「8 號月台（福北ゆたか線專用月台）」，搭往直方／新飯塚方向，於「城戸南蔵院前駅」下車（單程 ¥450，直接刷交通 IC 卡）。\n🚶 出站路線：出站左轉走過「仲良し橋（音符旋律橋）」，過馬路沿坡道往上走約 3～4 分鐘即達南藏院。'
+  },
+  {
+    id: 503,
+    date: '2027-02-21',
+    category: 'attraction',
+    name: '南藏院、巨大青銅涅槃佛',
+    mapQuery: '南蔵院 釈迦涅槃像',
+    time: '10:30～12:00',
+    travelTime: 4,
+    transportType: 'walk',
+    openHours: '09:00～16:30',
+    ticket: '外國遊客入山費 成人 ¥300',
+    description: '🙏 世界最大級青銅「釋迦涅槃像」（長 41m、高 11m）與日本知名財運聖地！必看大佛足祈福紋、七福神隧道與不動明王像（另可付 ¥500 入佛像體內參拜）。',
+    note: '莊嚴修行地：禁露刺青、禁用腳架／自拍棒，境內請輕聲細語並勿邊走邊吃。'
+  },
+  {
+    id: 504,
+    date: '2027-02-21',
+    category: 'transport',
+    name: '搭 JR 返回博多',
+    mapQuery: 'JR博多駅',
+    time: '12:00～13:00',
+    travelTime: 25,
+    transportType: 'JR',
+    description: '🚆 JR 福北ゆたか線 城戶南藏院前站 ➔ JR 博多站（快速 21 分／普通 27 分｜¥450）',
+    transportTitle: '回程班次與乘車提醒',
+    transportDetail: '步行 4 分鐘回「城戸南蔵院前駅」，搭往「博多」方向的福北ゆたか線直達終點博多站（週日每小時約 2～3 班，直接刷交通 IC 卡）。'
+  },
+  {
+    id: 505,
+    date: '2027-02-21',
+    category: 'food',
+    name: '博多站午餐',
+    mapQuery: 'JR博多シティ くうてん',
+    time: '13:00～14:00',
+    travelTime: 3,
+    transportType: 'walk',
+    description: '🥩 推薦名單：「極味屋」鐵板和牛漢堡排、「たんや HAKATA」牛舌麥飯、JR 博多城 9～10F「くうてん」美食街或博多麵街道。',
+    note: '下午將搭地鐵與巴士，直接刷交通 IC 卡最方便。'
+  },
+  {
+    id: 506,
+    date: '2027-02-21',
+    category: 'transport',
+    name: '搭地鐵前往赤坂站',
+    mapQuery: '赤坂駅 福岡',
+    time: '14:00～14:30',
+    travelTime: 15,
+    transportType: 'subway',
+    description: '🚇 地鐵空港線 博多站 ➔ 赤坂站（4 站・8 分鐘｜¥260）➔ 2 號出口步行 8 分鐘',
+    transportTitle: '詳細地鐵出口與順向散步動線',
+    transportDetail: '於地下鐵「博多站（K11）」搭空港線（往姪浜／筑前前原）坐 4 站至「赤坂站（K07）」，由「2 號出口」出站右轉沿護城河步行約 7～8 分鐘即達舞鶴公園（赤坂進、大濠公園出，順向不走回頭路！）。'
+  },
+  {
+    id: 507,
+    date: '2027-02-21',
+    category: 'attraction',
+    name: '福岡城跡、舞鶴公園（二月梅園賞梅）',
+    mapQuery: '舞鶴公園 梅園',
+    time: '14:30～16:00',
+    travelTime: 8,
+    transportType: 'walk',
+    openHours: '全天開放',
+    ticket: '免費入園',
+    description: '🌺 2 月下旬正值舞鶴公園梅園約 270 株紅白梅花盛開！登上古城石垣最高處「天守台展望台」，可 360 度俯瞰大濠公園與遠方福岡塔全景。',
+    transportTitle: '前往下一站地鐵（大濠公園站）步行指引',
+    transportDetail: '逛完天守台往西側下階梯，步行約 8 分鐘即可抵達地下鐵「大濠公園站（K06）」（比走回赤坂站更近更順路）。'
+  },
+  {
+    id: 508,
+    date: '2027-02-21',
+    category: 'transport',
+    name: '搭地鐵至西新站、步行前往百道濱',
+    mapQuery: '西新駅',
+    time: '16:00～17:00',
+    travelTime: 30,
+    transportType: 'subway',
+    description: '🚇 地鐵大濠公園→西新站（3 站・5 分｜¥210）➔ 🚶 沿海螺小姐通步行 18 分鐘達海濱',
+    transportTitle: '詳細步行路線與免走路巴士備案',
+    transportDetail: '① 福岡市地下鐵空港線：由「大濠公園站（K06）」搭往姪浜方向坐 3 站至「西新站（K04）」（¥210；若從赤坂站搭為 4 站・¥260）。\n② 散步路線：由西新站「1 號出口」沿平坦林蔭大道「サザエさん通り（海螺小姐通）」往北直走約 18～20 分鐘，經福岡市博物館即見福岡塔與海濱。\n💡 免走路巴士備案：若下午走累了，可於西新站外轉搭西鐵巴士（約 6 分鐘）或直接搭巴士至「福岡塔（TNC放送會館）」下車！'
+  },
+  {
+    id: 509,
+    date: '2027-02-21',
+    category: 'attraction',
+    name: '百道海濱公園',
+    mapQuery: 'シーサイドももち海浜公園',
+    time: '17:00～17:30',
+    travelTime: 3,
+    transportType: 'walk',
+    ticket: '免費開放',
+    description: '🌅 漫步人工沙灘與歐風海上婚禮教堂「Marizon」，2 月下旬約 18:08 日落，17:00～17:30 正好捕捉金黃斜陽灑落博多灣的魔幻時刻！',
+    note: '海邊風較涼，拍完照剛好進福岡塔室內登塔看夕陽與夜景。'
+  },
+  {
+    id: 510,
+    date: '2027-02-21',
+    category: 'attraction',
+    name: '福岡塔、夕陽及百萬夜景',
+    mapQuery: '福岡タワー',
+    time: '17:30～18:30',
+    travelTime: 3,
+    transportType: 'walk',
+    openHours: '09:30～22:00',
+    ticket: '成人 ¥800',
+    description: '🌇 搭透明電梯直上 123m 展望室，一次飽覽「18:08 海平面夕陽 ＋ 暮色藍調 ＋ 福岡市區百萬夜景」三種絕景！',
+    note: '可事先於雙 K 平台買電子票掃碼入場更快速。'
+  },
+  {
+    id: 511,
+    date: '2027-02-21',
+    category: 'transport',
+    name: '搭高速直達巴士返回天神',
+    mapQuery: '天神北 バス停',
+    time: '18:30～19:30',
+    travelTime: 22,
+    transportType: 'bus',
+    description: '🚌 福岡塔「1號站牌」搭 W1／302 都市高速巴士 ➔ 直達天神（約 20 分鐘｜¥260，免走回西新站！）',
+    transportTitle: '乘車站牌位置、班次與下車點說明',
+    transportDetail: '📍 乘車位置：出福岡塔正門往左走 1 分鐘至「福岡タワー（TNC放送会館）」巴士總站「1 號乘車處」。\n🚌 搭乘路線：西鐵巴士「W1 號」或「302 號」（每 10～15 分鐘一班，行經都市高速道路看海灣夜景超快！），於「天神北」或「ソラリアステージ前（Solaria Stage 前）」下車（後門刷 IC 卡上車、前門刷卡下車，¥260）。'
+  },
+  {
+    id: 512,
+    date: '2027-02-21',
+    category: 'food',
+    name: '天神晚餐',
+    mapQuery: '元祖博多めんたい重',
+    time: '19:30～20:30',
+    travelTime: 5,
+    transportType: 'walk',
+    description: '🍱 推薦名單：「元祖博多明太子重（西中洲）」、「Shin-Shin 拉麵天神本店」、天神屋台街（關東煮／烤雞串）或福岡 PARCO 美食街。'
+  },
+  {
+    id: 513,
+    date: '2027-02-21',
+    category: 'accommodation',
+    name: '返回博多 S-Peria 飯店',
+    mapQuery: 'S-PERIA HOTEL HAKATA 博多S-PERIA飯店',
+    time: '21:00',
+    travelTime: 12,
+    transportType: 'subway',
+    description: '🚇 地鐵天神／天神南站 ➔ 博多站（3 站・6 分鐘｜¥210）➔ 🚶 步行 4 分鐘回飯店',
+    transportTitle: '空港線與七隈線雙路線說明',
+    transportDetail: '可由「天神站（K08）」搭空港線坐 3 站至博多站，或離南側較近時由「天神南站（N16）」搭七隈線坐 3 站至博多站（皆為 6 分鐘・¥210），出博多口步行 4 分鐘回飯店。',
+    note: '明日 08:00 出發前往別府與九州自然動物園，早點休息喔！'
+  },
+
+  // ==================== DAY 6｜2027-02-22（一） ====================
+  {
+    id: 601,
+    date: '2027-02-22',
+    category: 'food',
+    name: '飯店出發、購買火車早餐',
+    mapQuery: 'JR博多駅 駅弁当',
+    time: '08:00～08:30',
+    travelTime: 4,
+    transportType: 'walk',
+    description: '🍱 於 JR 博多站中央改札口旁「駅弁当（鐵路便當屋）」或麵包店買豐盛早餐與熱咖啡，帶上特急列車邊看風景邊享用！',
+    note: '⚠️ 博多→別府跨區「不可刷 IC 卡進站」，請持紙本車票（或預訂領取之早鳥票）進改札口！'
+  },
+  {
+    id: 602,
+    date: '2027-02-22',
+    category: 'transport',
+    name: '搭 JR 特急 Sonic（音速號）前往別府',
+    mapQuery: '別府駅',
+    time: '08:30～11:00',
+    travelTime: 125,
+    transportType: 'JR',
+    description: '🚄 JR 博多站搭特急 Sonic 直達別府站（約 2 小時 10 分｜官網早鳥票單程 ¥2,950～¥3,500）',
+    transportTitle: '月台、海景選位秘訣與超省錢早鳥購票攻略',
+    transportDetail: '🚄 乘車月台：JR 博多站（多為「2 號月台」，依電子看板為準）搭特急「Sonic（ソニック）」直達「別府站」。\n🪑 折返與看海選位：列車在「小倉站」會折返變換行進方向（博多發車時座椅背對行進方向屬正常設計，過小倉後即變正向！過小倉後選「左側 A／B 席」可一路看別府灣海景）。\n💡 省錢必看：現場原價單程 ¥6,910，強烈建議提前在 JR 九州官網預訂「九州ネット早特3（3天前訂，單程僅 ¥2,950）」或「九州ネットきっぷ（¥3,500）」，一人來回現省超過 ¥7,000！'
+  },
+  {
+    id: 603,
+    date: '2027-02-22',
+    category: 'other',
+    name: '別府站休息、等候巴士',
+    mapQuery: '別府駅',
+    time: '11:00～11:50',
+    travelTime: 3,
+    transportType: 'walk',
+    description: '♨️ 別府站東口體驗免費「溫泉手湯」與油屋熊八銅像拍照、上洗手間；亦可至站內觀光案內所或用「my route」APP 購買巴士＋動物園優惠套票。',
+    note: '請於 11:40 前走到別府站「西口（山側）3 號巴士站牌」候車。'
+  },
+  {
+    id: 604,
+    date: '2027-02-22',
+    category: 'transport',
+    name: '搭 41 號巴士前往九州自然動物園',
+    mapQuery: '別府駅西口 バス停',
+    time: '11:50～12:38',
+    travelTime: 48,
+    transportType: 'bus',
+    description: '🚌 別府站西口「3號站牌」11:50 發車（龜之井 41 號巴士）➔ 12:38 抵達終點動物園（¥900）',
+    transportTitle: '乘車刷卡方式與站牌資訊',
+    transportDetail: '📍 乘車位置：JR 別府站西口「3 號乘車處」，搭乘龜之井巴士「41 番 サファリ線」至終點站「サファリ」。\n💳 付費方式：單程約 ¥900，可直接刷 Suica／ICOCA 等全國交通 IC 卡或感應信用卡（後門上車刷卡、前門下車刷卡），或出示巴士套票。'
+  },
+  {
+    id: 605,
+    date: '2027-02-22',
+    category: 'food',
+    name: '入園領取／搶購叢林巴士票、午餐',
+    mapQuery: '九州自然動物公園アフリカンサファリ',
+    time: '12:40～13:30',
+    travelTime: 2,
+    transportType: 'walk',
+    openHours: '2月冬季 09:15～16:00',
+    ticket: '入園成人 ¥2,600（叢林巴士另計）',
+    description: '🎟️ 入園首務：先至綜合案內所報到領取（或現場購買）15:00「叢林巴士乘車券」！搞定車票後於園內餐廳享用動物造型咖哩、漢堡排或披薩午餐。',
+    note: '門票與叢林巴士皆可刷信用卡；建議備少量日幣零錢買小動物飼料。'
+  },
+  {
+    id: 606,
+    date: '2027-02-22',
+    category: 'attraction',
+    name: '小動物互動區、園區散步',
+    mapQuery: '九州自然動物公園 ふれあいゾーン',
+    time: '13:30～14:30',
+    travelTime: 5,
+    transportType: 'walk',
+    description: '🦘 走進「袋鼠之森」零距離接觸慵懶躺地曬太陽的袋鼠群！還有迷你馬、松鼠猴餵食、天竺鼠抱抱體驗與貓咪／狗狗沙龍。',
+    note: '園區位於海拔 600m 高原，比福岡市區冷 3～5°C，務必穿暖戴手套毛帽！'
+  },
+  {
+    id: 607,
+    date: '2027-02-22',
+    category: 'other',
+    name: '叢林巴士乘車處報到',
+    mapQuery: '九州自然動物公園 ジャングルバス乗り場',
+    time: '14:30～15:00',
+    travelTime: 3,
+    transportType: 'walk',
+    description: '🦁 提前 15～20 分鐘至乘車處排隊，領取專屬動物飼料盒（生肉塊、蔬果、草食粒）並聽取長鐵夾餵食安全說明。',
+    note: '全程約 50 分鐘中途無法下車，上車前記得先去洗手間。'
+  },
+  {
+    id: 608,
+    date: '2027-02-22',
+    category: 'attraction',
+    name: '叢林巴士（Jungle Bus）猛獸餵食體驗',
+    mapQuery: '九州自然動物公園アフリカンサファリ',
+    time: '15:00～15:50',
+    travelTime: 50,
+    transportType: 'bus',
+    ticket: '現場 ¥1,500 ／ 官網預約 ¥2,000',
+    description: '🐯 搭乘猛獸造型鐵網巴士駛入野生大草原！隔著鐵網親手夾肉餵獅子、餵黑熊、野牛、駱駝、長頸鹿與大象，近距離震撼感滿分！',
+    note: '車窗為開放式鐵網無玻璃，高原行駛風涼，外套拉鍊請拉到底保暖。'
+  },
+  {
+    id: 609,
+    date: '2027-02-22',
+    category: 'shopping',
+    name: '園區紀念品店、自由活動與候車',
+    mapQuery: '九州自然動物公園 ショップ',
+    time: '16:00～16:50',
+    travelTime: 2,
+    transportType: 'walk',
+    description: '🎁 下車順逛出口紀念品商店「Azzurri」（小獅子玩偶、叢林巴士餅乾禮盒）；2 月冬季 16:00 閉園後於正門外有遮蔽的候車亭休息等車。',
+    note: '中午抵達下車時，建議先拍一張門口站牌的當日回程時刻表再次確認。'
+  },
+  {
+    id: 610,
+    date: '2027-02-22',
+    category: 'transport',
+    name: '搭 41 號巴士返回別府站',
+    mapQuery: '別府駅西口',
+    time: '16:53～17:43',
+    travelTime: 50,
+    transportType: 'bus',
+    description: '🚌 動物園正門站牌 16:53 發車（龜之井 41 號巴士）➔ 17:43 抵達別府站西口（¥900）',
+    transportTitle: '回程候車提醒',
+    transportDetail: '於早上下車的同一座正門「サファリ」巴士候車亭搭乘 41 番巴士直達終點「別府駅西口」（可刷交通 IC 卡或使用套票）。',
+    note: '傍晚重要回程班次，請於 16:45 前在站牌就位等候！'
+  },
+  {
+    id: 611,
+    date: '2027-02-22',
+    category: 'food',
+    name: '別府站周邊鄉土晚餐',
+    mapQuery: 'とよ常 別府駅前店',
+    time: '18:00～19:00',
+    travelTime: 4,
+    transportType: 'walk',
+    description: '🍤 強推大分名物：「とよ常 別府駅前店」（東口步行 2 分鐘，必點特上炸蝦天丼＆胡麻生魚片琉球丼），或站內「豊後茶屋」大分炸雞天婦羅＆團子汁。',
+    note: '用餐請預留 10 分鐘走進 JR 別府站月台。'
+  },
+  {
+    id: 612,
+    date: '2027-02-22',
+    category: 'transport',
+    name: '搭 JR 特急 Sonic 返回博多、飯店',
+    mapQuery: 'S-PERIA HOTEL HAKATA 博多S-PERIA飯店',
+    time: '19:00～21:30',
+    travelTime: 130,
+    transportType: 'JR',
+    description: '🚄 JR 別府站搭特急 Sonic 直達博多站（約 2 小時 10 分）➔ 🚶 步行 4 分鐘回飯店',
+    transportTitle: '晚間班次參考與乘車提醒',
+    transportDetail: '19:00 前後每小時約有 1～2 班特急 Sonic 往博多（如 18:52、19:18 或 19:53 前後班次，依當季時刻表為準），同樣於小倉站會折返變換行進方向，終點博多站下車走博多口 4 分鐘回飯店。'
+  },
+
+  // ==================== DAY 7｜2027-02-23（二） ====================
+  {
+    id: 701,
+    date: '2027-02-23',
+    category: 'accommodation',
+    name: '辦理退房、寄放行李、早餐',
+    mapQuery: 'S-PERIA HOTEL HAKATA 博多S-PERIA飯店',
+    time: '09:00～09:30',
+    travelTime: 0,
+    transportType: 'walk',
+    description: '🧳 至 1F 櫃檯退房並免費寄放行李（15:30 再回來領取，輕鬆空手逛街！），於周邊咖啡廳或麵包店享用早餐。',
+    note: '回程虎航托運升級為 25kg！護照請隨身攜帶方便最後退稅。'
+  },
+  {
+    id: 702,
+    date: '2027-02-23',
+    category: 'attraction',
+    name: '東長寺、福岡大佛',
+    mapQuery: '東長寺 福岡大仏',
+    time: '09:30～10:30',
+    travelTime: 8,
+    transportType: 'walk',
+    openHours: '09:00～16:45',
+    ticket: '免費參拜',
+    description: '🙏 弘法大師創建千年古剎！2F 供奉 10.8m 高木造「福岡大佛」，必體驗佛座下方全黑伸手不見五指的「地獄・極樂巡禮通道」摸鐵環祈福，以及朱紅五重塔。',
+    transportTitle: '飯店前往東長寺交通方式',
+    transportDetail: '由博多 S-Peria 飯店沿大博通往北直走約 7～8 分鐘即達（或由博多站搭地鐵空港線 1 站至「祇園站」1 號出口出來即是）。',
+    note: '大佛殿內禁止攝影且需脫鞋，2 月木地板較冰建議穿厚襪子。'
+  },
+  {
+    id: 703,
+    date: '2027-02-23',
+    category: 'attraction',
+    name: '博多千年門、承天寺',
+    mapQuery: '博多千年門',
+    time: '10:30～11:00',
+    travelTime: 3,
+    transportType: 'walk',
+    openHours: '09:00～17:00',
+    ticket: '免費參觀',
+    description: '🚪 穿過樟木建造的「博多千年門」青楓參道，造訪日本「烏龍麵、蕎麥麵、饅頭發祥地」承天寺與清幽的白砂枯山水庭園「洗濤庭」。',
+    transportTitle: '步行銜接路線',
+    transportDetail: '從東長寺過馬路走入御供所町僅 2～3 分鐘；參觀完往西穿過國體道路巷弄步行約 7 分鐘即達櫛田神社。'
+  },
+  {
+    id: 704,
+    date: '2027-02-23',
+    category: 'attraction',
+    name: '櫛田神社（博多總鎮守）',
+    mapQuery: '櫛田神社',
+    time: '11:00～12:00',
+    travelTime: 7,
+    transportType: 'walk',
+    openHours: '04:00～22:00',
+    ticket: '免費參拜',
+    description: '🏮 博多總鎮守三大看點：高達 13 公尺的豪華神轎「裝飾山笠（全年展示）」、靈泉鶴井戸與千年夫婦銀杏、樓門「干支惠方盤」。',
+    note: '由北神門／西側出口走出神社，1 秒無縫接上川端通商店街！'
+  },
+  {
+    id: 705,
+    date: '2027-02-23',
+    category: 'shopping',
+    name: '上川端通商店街',
+    mapQuery: '上川端商店街',
+    time: '12:00～12:30',
+    travelTime: 1,
+    transportType: 'walk',
+    openHours: '多數店家 10:00～18:00',
+    description: '🛍️ 超過 130 年歷史的博多傳統拱廊老街，集結和菓子老鋪、工藝品與平價藥妝，街內還展示另一座大型裝飾山笠。',
+    note: '商店街南端設有直通手扶梯與天橋可直接走進「博多運河城」。'
+  },
+  {
+    id: 706,
+    date: '2027-02-23',
+    category: 'food',
+    name: '川端／博多運河城午餐',
+    mapQuery: 'キャナルシティ博多 ラーメンスタジアム',
+    time: '12:30～13:30',
+    travelTime: 3,
+    transportType: 'walk',
+    description: '🍜 推薦選擇：博多運河城 5F「拉麵競技場（集結 8 大拉麵名店）」、運河城美食餐廳，或川端老街百年名店「かろのうろん（角之烏龍麵）」。'
+  },
+  {
+    id: 707,
+    date: '2027-02-23',
+    category: 'shopping',
+    name: '博多運河城、音樂水舞表演',
+    mapQuery: 'キャナルシティ博多',
+    time: '13:30～14:30',
+    travelTime: 2,
+    transportType: 'walk',
+    openHours: '10:00～21:00（每整點／半點水舞秀）',
+    description: '⛲ B1F 太陽廣場每逢整點（配樂版）與 30 分上演華麗水舞秀！必逛萬代扭蛋百貨、橡子共和國、JUMP SHOP、三麗鷗與 Alpen 戶外旗艦店。',
+    transportTitle: '運河城返回博多站交通方式（步行或地鐵1站）',
+    transportDetail: '・步行直達：由運河城東側天橋沿博多站前通直走約 10 分鐘即達 JR 博多站。\n・地鐵 1 站秒回：由運河城旁「櫛田神社前站（N17）」搭地下鐵七隈線坐 1 站（2 分鐘，¥210）即達「博多站（N18）」。'
+  },
+  {
+    id: 708,
+    date: '2027-02-23',
+    category: 'shopping',
+    name: '博多站伴手禮最後大採買',
+    mapQuery: 'マイング 博多駅',
+    time: '14:30～15:30',
+    travelTime: 8,
+    transportType: 'walk',
+    openHours: 'マイング 09:00～21:00 ／ 阪急 10:00～20:00',
+    description: '🎁 集中掃貨點：1F「マイング名店街」、「DEITOS 土產市場」與「博多阪急 B1F」。必買博多通饅頭、AMANBERRY 草莓脆餅、Press Butter Sand 甘王草莓夾心、福太郎明太子仙貝、茅乃舍高湯。',
+    note: '⚠️ 果凍、布丁、明太子醬等液體／凝膠類，待會回飯店務必塞入托運行李箱！'
+  },
+  {
+    id: 709,
+    date: '2027-02-23',
+    category: 'accommodation',
+    name: '返回博多 S-Peria 飯店領取行李',
+    mapQuery: 'S-PERIA HOTEL HAKATA 博多S-PERIA飯店',
+    time: '15:30～16:00',
+    travelTime: 4,
+    transportType: 'walk',
+    description: '🧳 領取寄放行李並把戰利品收進托運箱（回程托運額度 25kg／手提含免稅袋共限 2 件・10kg）。',
+    note: '確認行動電源、護照留在隨身包包。'
+  },
+  {
+    id: 710,
+    date: '2027-02-23',
+    category: 'transport',
+    name: '地鐵轉接駁巴士前往福岡機場',
+    mapQuery: '福岡空港 国際線ターミナル',
+    time: '16:00～17:00',
+    travelTime: 35,
+    transportType: 'subway',
+    description: '🚇 地鐵博多→福岡空港站（2 站・¥260）➔ 🚌 國內線轉免費接駁車達國際線航廈 3F',
+    transportTitle: '詳細轉乘動線與滿載戰利品計程車／直達巴士備案',
+    transportDetail: '① 地鐵＋接駁巴士（約 25～30 分鐘｜¥260）：\n推行李至地下鐵「博多站（K11）」搭空港線 2 站至終點「福岡空港站（國內線 B2）」，搭電梯上 1F 外側轉乘「免費航廈連絡巴士（每 6～8 分鐘一班）」直達國際線航廈。\n\n💡 滿載戰利品免搬轉車備案（超推薦）：\n・計程車直達：請飯店協助或路邊攔計程車，15 分鐘直達「福岡機場國際線 3F 出境大廳門口」，4 人分攤總車資僅約 ¥1,600～¥2,000！\n・西鐵國際線直達巴士：博多巴士總站 1F「11 號月台」搭往福岡機場國際線（約 18 分鐘，¥380）。'
+  },
+  {
+    id: 711,
+    date: '2027-02-23',
+    category: 'other',
+    name: '抵達國際線航廈、辦理報到與免稅店',
+    mapQuery: '福岡空港 国際線ターミナル 出発ロビー',
+    time: '17:00',
+    travelTime: 0,
+    transportType: 'walk',
+    description: '✈️ 國際線 3F 出境大廳辦理虎航 IT271 報到（約 17:25 開櫃）；出境後逛全新擴建大型免稅店（ROYCE、白色戀人、獺祭）與美食廣場！',
+    note: '傍晚安檢人潮較多，辦完托運建議盡早過安檢進入管制區悠閒購物。'
+  },
+  {
+    id: 712,
+    date: '2027-02-23',
+    category: 'flight',
+    name: '台灣虎航 IT271 起飛（FUK → KHH）',
+    mapQuery: '福岡空港 国際線ターミナル',
+    time: '19:55',
+    travelTime: 180,
+    transportType: 'flight',
+    note: '19:55 福岡起飛（日本時間）→ 21:55 抵達高雄（台灣時間）｜飛行 3h 00m',
+    description: '帶著滿滿的福岡紅梅、由布院溫泉、門司港與動物園回憶搭機返台！'
+  },
+  {
+    id: 713,
+    date: '2027-02-23',
+    category: 'flight',
+    name: '平安抵達高雄小港機場',
+    mapQuery: '高雄國際機場',
+    time: '21:55',
+    travelTime: 0,
+    transportType: 'flight',
+    note: '21:55 降落高雄國際機場（KHH）｜福岡 7 天 6 夜冬日之旅圓滿結束 🏠🌺',
+    description: '高雄捷運紅線營運至約 24:00 前，返家交通十分充裕，大家辛苦了！'
+  }
 ];
 </script>
 
@@ -1207,14 +2397,14 @@ window.__FULL_ITINERARY_DATA__ = [
       const notebookOwners = computed(() => travelers.value);
       const packingPeople = ref(['士翔', '侑君', '士倫', '欣怡']);
 
-      // 2027/02/17 ~ 2027/02/23 共 7 天福岡行程
+      // 2027/02/17 ~ 2027/02/23 共 7 天福岡與北九州行程（支援切換日期連動當日景點城市即時天氣）
       const days = [
         { dateStr: '2027-02-17', displayDate: '2/17', dayOfWeek: '週三', mainCity: '福岡市', locations: [{name:'福岡市', lat:33.5902, lng:130.4017}] },
-        { dateStr: '2027-02-18', displayDate: '2/18', dayOfWeek: '週四', mainCity: '福岡市', locations: [{name:'福岡市', lat:33.5902, lng:130.4017}] },
-        { dateStr: '2027-02-19', displayDate: '2/19', dayOfWeek: '週五', mainCity: '福岡市', locations: [{name:'福岡市', lat:33.5902, lng:130.4017}] },
-        { dateStr: '2027-02-20', displayDate: '2/20', dayOfWeek: '週六', mainCity: '福岡市', locations: [{name:'福岡市', lat:33.5902, lng:130.4017}] },
-        { dateStr: '2027-02-21', displayDate: '2/21', dayOfWeek: '週日', mainCity: '福岡市', locations: [{name:'福岡市', lat:33.5902, lng:130.4017}] },
-        { dateStr: '2027-02-22', displayDate: '2/22', dayOfWeek: '週一', mainCity: '福岡市', locations: [{name:'福岡市', lat:33.5902, lng:130.4017}] },
+        { dateStr: '2027-02-18', displayDate: '2/18', dayOfWeek: '週四', mainCity: '太宰府', locations: [{name:'太宰府', lat:33.5215, lng:130.5349}, {name:'福岡市', lat:33.5902, lng:130.4017}] },
+        { dateStr: '2027-02-19', displayDate: '2/19', dayOfWeek: '週五', mainCity: '由布院', locations: [{name:'由布院', lat:33.2667, lng:131.3551}, {name:'福岡市', lat:33.5902, lng:130.4017}] },
+        { dateStr: '2027-02-20', displayDate: '2/20', dayOfWeek: '週六', mainCity: '門司港・小倉', locations: [{name:'門司港・小倉', lat:33.9453, lng:130.9622}, {name:'福岡市', lat:33.5902, lng:130.4017}] },
+        { dateStr: '2027-02-21', displayDate: '2/21', dayOfWeek: '週日', mainCity: '福岡市', locations: [{name:'福岡市', lat:33.5902, lng:130.4017}, {name:'篠栗(南藏院)', lat:33.6194, lng:130.5736}] },
+        { dateStr: '2027-02-22', displayDate: '2/22', dayOfWeek: '週一', mainCity: '別府・動物園', locations: [{name:'別府・動物園', lat:33.2794, lng:131.5006}, {name:'福岡市', lat:33.5902, lng:130.4017}] },
         { dateStr: '2027-02-23', displayDate: '2/23', dayOfWeek: '週二', mainCity: '福岡市', locations: [{name:'福岡市', lat:33.5902, lng:130.4017}] },
       ];
 
@@ -1271,10 +2461,21 @@ window.__FULL_ITINERARY_DATA__ = [
       const selectDay = (dateStr, evt) => {
         if (dragMoved) return;
         selectedDate.value = dateStr;
+        const d = days.find(x => x.dateStr === dateStr);
+        if (d && d.locations && d.locations.length > 0) {
+          changeWeatherCity(d.locations[0]);
+        }
         if (evt && evt.currentTarget) {
           evt.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
         }
       };
+
+      // 詳細交通資訊下拉選單展開狀態管理
+      const expandedTransportMap = reactive({});
+      const toggleTransportDetail = (id) => {
+        expandedTransportMap[id] = !expandedTransportMap[id];
+      };
+      const isTransportExpanded = (id) => !!expandedTransportMap[id];
 
       const isTigerairInfoExpanded = ref(false);
       const isExchangeWarningExpanded = ref(false);
@@ -1553,10 +2754,12 @@ window.__FULL_ITINERARY_DATA__ = [
 
       // --- COMPUTED DATA VIEWS ---
       const filteredItinerary = computed(() => {
-        const sourceList = itineraryList.value.length > 0 ? itineraryList.value : (window.__FULL_ITINERARY_DATA__ || []);
+        const sourceList = (window.__FULL_ITINERARY_DATA__ && window.__FULL_ITINERARY_DATA__.length > 0)
+            ? window.__FULL_ITINERARY_DATA__
+            : itineraryList.value;
         return sourceList
             .filter(i => i.date === selectedDate.value)
-            .sort((a,b) => (a.time || '').localeCompare(b.time || ''));
+            .sort((a,b) => (a.time || '').localeCompare(b.time || '') || (Number(a.id || 0) - Number(b.id || 0)));
       });
 
       const filteredShoppingList = computed(() => {
@@ -2041,7 +3244,7 @@ window.__FULL_ITINERARY_DATA__ = [
       const getCategoryLabel = (c) => ({attraction:'景點',food:'美食',shopping:'購物',transport:'交通',flight:'航班',accommodation:'住宿',other:'其他'}[c]||c);
       const getCategoryColor = (c) => ({attraction:'bg-red-100 text-red-500',food:'bg-orange-100 text-orange-500',shopping:'bg-pink-100 text-pink-500',flight:'bg-blue-100 text-blue-500', transport:'bg-green-100 text-green-600', accommodation:'bg-purple-100 text-purple-500'}[c]||'bg-gray-100 text-gray-500');
       const getExpenseIcon = (c) => ({food:'fa-solid fa-utensils',transport:'fa-solid fa-train',shopping:'fa-solid fa-bag-shopping',accommodation:'fa-solid fa-bed',ticket:'fa-solid fa-ticket', investment:'fa-solid fa-chart-line'}[c]||'fa-solid fa-yen-sign');
-      const getTransportIcon = (t) => t==='walk'?'fa-solid fa-person-walking':(t==='flight'?'fa-solid fa-plane':'fa-solid fa-train-subway');
+      const getTransportIcon = (t) => ({walk:'fa-solid fa-person-walking',flight:'fa-solid fa-plane',bus:'fa-solid fa-bus',taxi:'fa-solid fa-taxi',JR:'fa-solid fa-train'}[t]||'fa-solid fa-train-subway');
 
       // --- AUTH & INIT ---
       onMounted(async () => {
@@ -2090,6 +3293,7 @@ window.__FULL_ITINERARY_DATA__ = [
         days, selectedDate, travelers, shoppingTravelers, packingPeople,
         tripProgress,
         dateScrollContainer, isDraggingDate, startDateDrag, onDateDrag, stopDateDrag, onDateWheel, selectDay,
+        toggleTransportDetail, isTransportExpanded,
         
         // Data
         filteredItinerary, filteredShoppingList, expenses, totalExpense, filteredTotalExpense, notebookList, filteredPackingList, filteredExpenses, filteredNotebookList,
