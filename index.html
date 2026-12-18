@@ -243,6 +243,12 @@
         </div>
       </div>
 
+      <!-- 旅遊警語 -->
+      <div class="mb-4 flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm font-bold leading-relaxed text-red-700">
+        <i class="fa-solid fa-triangle-exclamation shrink-0 text-red-500 text-base" aria-hidden="true"></i>
+        <span>禁止玩 46枚 SLOT 和 Pachinko</span>
+      </div>
+
       <!-- Weather Card -->
       <div class="relative bg-gradient-to-b from-white to-[#f4f8fc] rounded-3xl p-4 shadow-[0_10px_30px_-10px_rgba(122,162,196,0.28)] mb-4 border border-white overflow-hidden group transition-all duration-300">
         <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-winter via-sakura to-winter-dark opacity-70"></div>
@@ -1246,7 +1252,7 @@ window.__FULL_ITINERARY_DATA__ = [
     travelTime: 4,
     transportType: 'walk',
     openHours: '多數營業至 22:00～23:00',
-    description: '🍜 博多麵街道（DEITOS 2F）：Shin-Shin、一幸舍、海鳴拉麵\n🍲 博多一番街／KITTE 博多：牛腸鍋、博多華味鳥水炊鍋、牛舌定食',
+    description: '🍜 博多麵街道（DEITOS 2F）：Shin-Shin、一幸舍、海鳴拉麵',
     note: '飯店步行 3～4 分鐘即達；多數餐廳最後點餐為打烊前 30～60 分鐘。'
   },
   {
@@ -1305,15 +1311,14 @@ window.__FULL_ITINERARY_DATA__ = [
   {
     id: 203,
     date: '2027-02-18',
-    category: 'attraction',
-    name: '太宰府表參道',
-    mapQuery: '太宰府天満宮表参道',
+    category: 'transport',
+    name: '太宰府站 → 天滿宮（沿途拍照）',
+    mapQuery: '太宰府天満宮',
     time: '10:30～11:00',
     travelTime: 2,
     transportType: 'walk',
-    openHours: '多數店家 09:00～17:30',
-    description: '✨ 必拍隈研吾設計、以 2,000 根杉木交錯的「星巴克 太宰府表參道店」，上午順光且人潮較少最好拍！',
-    note: '出太宰府站右轉即達，可先物色下午想吃的梅枝餅與草莓甜點店。'
+    description: '🚶 從太宰府站沿表參道步行至太宰府天滿宮，途中可拍攝街景及隈研吾設計的「星巴克 太宰府表參道店」。',
+    note: '上午以步行與拍照為主，購物、梅枝餅與甜點統一留到下午。'
   },
   {
     id: 204,
@@ -1386,13 +1391,14 @@ window.__FULL_ITINERARY_DATA__ = [
     id: 209,
     date: '2027-02-18',
     category: 'food',
-    name: '表參道、梅枝餅、甜點',
-    mapQuery: 'かさの家 太宰府',
+    name: '太宰府表參道散策、梅枝餅、甜點',
+    mapQuery: '太宰府天満宮表参道',
     time: '15:00～16:00',
     travelTime: 3,
     transportType: 'walk',
+    openHours: '多數店家 09:00～17:30',
     description: '🍘 現烤梅枝餅（約 ¥180）：最推名店「かさの家（傘之家）」、「寺田屋」\n🍓 人氣甜點：「天山 本店」鬼瓦最中甘王草莓大福、「太宰府布丁」',
-    note: '請於店前座位或內用區品嚐完畢，避免邊走邊吃喔！'
+    note: '寶滿宮竈門神社回程後再正式逛表參道、選購伴手禮及品嚐甜點。請於店前座位或內用區享用，避免邊走邊吃。'
   },
   {
     id: 210,
@@ -1608,12 +1614,11 @@ window.__FULL_ITINERARY_DATA__ = [
     date: '2027-02-19',
     category: 'food',
     name: '博多站周邊晚餐',
-    mapQuery: '博多もつ鍋 おおやま KITTE博多',
+    mapQuery: 'JR博多シティ',
     time: '19:30～20:30',
     travelTime: 3,
     transportType: 'walk',
-    description: '🍲 暖冬名物推薦：「おおやま（大山牛腸鍋）」、「前田屋牛腸鍋」、「博多華味鳥水炊雞肉鍋」或「利久炭燒牛舌」（JR 博多城／KITTE 博多）。',
-    note: '週五晚間牛腸鍋名店較熱門，有鎖定店家可提前線上預約。'
+    description: '博多站周邊自由用餐。'
   },
   {
     id: 312,
@@ -1866,7 +1871,7 @@ window.__FULL_ITINERARY_DATA__ = [
     time: '13:00～14:00',
     travelTime: 3,
     transportType: 'walk',
-    description: '🥩 推薦名單：「極味屋」鐵板和牛漢堡排、「たんや HAKATA」牛舌麥飯、JR 博多城 9～10F「くうてん」美食街或博多麵街道。',
+    description: '🥩 推薦名單：「極味屋」鐵板和牛漢堡排、JR 博多城 9～10F「くうてん」美食街或博多麵街道。',
     note: '下午將搭地鐵與巴士，直接刷交通 IC 卡最方便。'
   },
   {
@@ -2082,13 +2087,13 @@ window.__FULL_ITINERARY_DATA__ = [
     id: 609,
     date: '2027-02-22',
     category: 'shopping',
-    name: '園區紀念品店、自由活動與候車',
+    name: '園區自由活動',
     mapQuery: '九州自然動物公園 ショップ',
-    time: '16:00～16:50',
+    time: '16:00～16:30',
     travelTime: 2,
     transportType: 'walk',
-    description: '🎁 下車順逛出口紀念品商店「Azzurri」（小獅子玩偶、叢林巴士餅乾禮盒）；2 月冬季 16:00 閉園後於正門外有遮蔽的候車亭休息等車。',
-    note: '中午抵達下車時，建議先拍一張門口站牌的當日回程時刻表再次確認。'
+    description: '🎁 若出口紀念品商店「Azzurri」仍營業，可順逛小獅子玩偶、叢林巴士餅乾禮盒；若園區已閉園，改至正門外候車亭休息。',
+    note: '16:30 前結束自由活動並前往正門候車；中午抵達時先拍攝當日回程時刻表再次確認。'
   },
   {
     id: 610,
@@ -2102,7 +2107,7 @@ window.__FULL_ITINERARY_DATA__ = [
     description: '🚌 動物園正門站牌 16:53 發車（龜之井 41 號巴士）➔ 17:43 抵達別府站西口（¥900）',
     transportTitle: '回程候車提醒',
     transportDetail: '於早上下車的同一座正門「サファリ」巴士候車亭搭乘 41 番巴士直達終點「別府駅西口」（可刷交通 IC 卡或使用套票）。',
-    note: '傍晚重要回程班次，請於 16:45 前在站牌就位等候！'
+    note: '傍晚重要回程班次，請於 16:30 前在站牌就位等候！'
   },
   {
     id: 611,
@@ -2163,14 +2168,14 @@ window.__FULL_ITINERARY_DATA__ = [
     id: 703,
     date: '2027-02-23',
     category: 'attraction',
-    name: '博多千年門、承天寺',
-    mapQuery: '博多千年門',
+    name: '承天寺、博多千年門',
+    mapQuery: '承天寺 福岡',
     time: '10:30～11:00',
     travelTime: 3,
     transportType: 'walk',
     openHours: '09:00～17:00',
     ticket: '免費參觀',
-    description: '🚪 穿過樟木建造的「博多千年門」青楓參道，造訪日本「烏龍麵、蕎麥麵、饅頭發祥地」承天寺與清幽的白砂枯山水庭園「洗濤庭」。',
+    description: '🚪 造訪日本「烏龍麵、蕎麥麵、饅頭發祥地」承天寺與清幽的白砂枯山水庭園「洗濤庭」，再順遊鄰近樟木建造的「博多千年門」青楓參道。',
     transportTitle: '步行銜接路線',
     transportDetail: '從東長寺過馬路走入御供所町僅 2～3 分鐘；參觀完往西穿過國體道路巷弄步行約 7 分鐘即達櫛田神社。'
   },
